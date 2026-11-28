@@ -78,10 +78,28 @@ if (isset($_POST['update_password'])) {
 
         $stmt = $conn->prepare(
             "UPDATE utenti
-             SET password_hash = ?
+             SET password_hash = ?, deve_cambiare_password = 0
              WHERE id = ? AND attivo = 1"
         );
         $stmt->bind_param("si", $password_hash, $utente_id);
+        $stmt->execute();
+        $stmt->close();
+        $_SESSION['deve_cambiare_password'] = false;
+    }
+
+    header('Location: admin.php');
+    exit;
+}
+
+// Azione: Imposta o aggiorna il topic ntfy personale per "Password dimenticata?"
+if (isset($_POST['update_ntfy_topic'])) {
+    $ntfy_topic = trim($_POST['ntfy_topic'] ?? '');
+    $utente_id = intval($_SESSION['utente_id'] ?? 0);
+
+    if ($utente_id > 0) {
+        $stmt = $conn->prepare("UPDATE utenti SET ntfy_topic = ? WHERE id = ? AND attivo = 1");
+        $valore = $ntfy_topic !== '' ? $ntfy_topic : null;
+        $stmt->bind_param("si", $valore, $utente_id);
         $stmt->execute();
         $stmt->close();
     }
@@ -89,6 +107,11 @@ if (isset($_POST['update_password'])) {
     header('Location: admin.php');
     exit;
 }
+
+$ntfy_topic_stmt = $conn->prepare("SELECT ntfy_topic FROM utenti WHERE id = ?");
+$ntfy_topic_stmt->bind_param("i", $_SESSION['utente_id']);
+$ntfy_topic_stmt->execute();
+$ntfy_topic_attuale = $ntfy_topic_stmt->get_result()->fetch_assoc()['ntfy_topic'] ?? '';
 
 $utenti_query = $conn->query(
     "SELECT id, username, ruolo, attivo
@@ -226,6 +249,29 @@ $utenti_query = $conn->query(
                     class="bg-gray-800 text-white text-xs font-semibold px-4 py-2 rounded-xl hover:bg-gray-900 transition"
                 >
                     Aggiorna
+                </button>
+            </form>
+        </section>
+
+        <section class="bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
+            <h2 class="text-sm font-bold text-gray-700 mb-4">Recupero password (notifica ntfy)</h2>
+            <p class="text-xs text-gray-400 mb-3">Se dimentichi la password, da "Password dimenticata?" nella pagina di accesso ti verra' inviata una nuova password temporanea tramite una notifica ntfy su questo topic.</p>
+
+            <form method="POST" class="flex flex-col md:flex-row gap-2">
+                <input
+                    type="text"
+                    name="ntfy_topic"
+                    maxlength="255"
+                    placeholder="Es. flint-17fcab6d-d6e"
+                    value="<?php echo htmlspecialchars($ntfy_topic_attuale, ENT_QUOTES); ?>"
+                    class="w-full px-3 py-2 border rounded-xl text-sm bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                <button
+                    type="submit"
+                    name="update_ntfy_topic"
+                    class="bg-gray-800 text-white text-xs font-semibold px-4 py-2 rounded-xl hover:bg-gray-900 transition"
+                >
+                    Salva
                 </button>
             </form>
         </section>

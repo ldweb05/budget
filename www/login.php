@@ -10,7 +10,7 @@ if (isset($_POST['login'])) {
     $password = $_POST['password'];
 
     $stmt = $conn->prepare(
-        "SELECT id, username, password_hash, ruolo
+        "SELECT id, username, password_hash, ruolo, deve_cambiare_password
          FROM utenti
          WHERE username = ? AND attivo = 1
          LIMIT 1"
@@ -26,6 +26,12 @@ if (isset($_POST['login'])) {
         $_SESSION['utente_id'] = (int) $utente['id'];
         $_SESSION['username'] = $utente['username'];
         $_SESSION['ruolo'] = $utente['ruolo'];
+        $_SESSION['deve_cambiare_password'] = (bool) $utente['deve_cambiare_password'];
+
+        if ($_SESSION['deve_cambiare_password']) {
+            header("Location: cambia_password_obbligatoria.php");
+            exit;
+        }
 
         $destinazione = $utente['ruolo'] === 'admin' ? 'admin.php' : 'index.php';
         header("Location: " . $destinazione);
@@ -76,6 +82,9 @@ if (isset($_POST['login'])) {
                 Accedi
             </button>
         </form>
+        <p class="text-center mt-4">
+            <a href="password_dimenticata.php" class="text-xs text-gray-400 hover:text-gray-600 underline">Password dimenticata?</a>
+        </p>
     </div>
 
     <script>
