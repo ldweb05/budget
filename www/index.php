@@ -679,17 +679,33 @@ if (isset($_POST['update_password'])) {
 
         $stmt = $conn->prepare(
             "UPDATE utenti
-             SET password_hash = ?
+             SET password_hash = ?, deve_cambiare_password = 0
              WHERE id = ? AND attivo = 1"
         );
         $stmt->bind_param("si", $password_hash, $utente_id);
         $stmt->execute();
         $stmt->close();
+        $_SESSION['deve_cambiare_password'] = false;
         header("Location: index.php?password=aggiornata");
         exit;
     }
 
     header("Location: index.php");
+    exit;
+}
+
+// Azione: Imposta o aggiorna il topic ntfy personale per "Password dimenticata?"
+if (isset($_POST['update_ntfy_topic'])) {
+    $ntfy_topic = trim($_POST['ntfy_topic'] ?? '');
+
+    if ($utente_id > 0) {
+        $stmt = $conn->prepare("UPDATE utenti SET ntfy_topic = ? WHERE id = ? AND attivo = 1");
+        $valore = $ntfy_topic !== '' ? $ntfy_topic : null;
+        $stmt->bind_param("si", $valore, $utente_id);
+        $stmt->execute();
+        $stmt->close();
+    }
+    header("Location: index.php?ntfy=aggiornato");
     exit;
 }
 
@@ -705,6 +721,12 @@ $elenco_mesi_stmt = $conn->prepare("SELECT nome, anno FROM mesi WHERE utente_id 
 $elenco_mesi_stmt->bind_param("i", $utente_id);
 $elenco_mesi_stmt->execute();
 $elenco_mesi_db = $elenco_mesi_stmt->get_result();
+
+// Topic ntfy attuale per il recupero password, se gia' impostato
+$ntfy_topic_stmt = $conn->prepare("SELECT ntfy_topic FROM utenti WHERE id = ?");
+$ntfy_topic_stmt->bind_param("i", $utente_id);
+$ntfy_topic_stmt->execute();
+$ntfy_topic_attuale = $ntfy_topic_stmt->get_result()->fetch_assoc()['ntfy_topic'] ?? '';
 ?>
 <!DOCTYPE html>
 <html lang="it">
@@ -735,6 +757,9 @@ $elenco_mesi_db = $elenco_mesi_stmt->get_result();
                 </a>
                 <button type="button" onclick="document.getElementById('dialog-password').showModal(); document.getElementById('nuova-password').focus();" class="bg-white/20 hover:bg-white/30 text-white text-xs font-semibold px-3 py-1.5 rounded-xl border border-white/20 transition">
                     🔑 Password
+                </button>
+                <button type="button" onclick="document.getElementById('dialog-ntfy-topic').showModal();" class="bg-white/20 hover:bg-white/30 text-white text-xs font-semibold px-3 py-1.5 rounded-xl border border-white/20 transition">
+                    📳 Recupero
                 </button>
                 <a href="logout.php" class="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-3 py-1.5 rounded-xl transition">
                     🚪 Esci
@@ -829,6 +854,10 @@ $elenco_mesi_db = $elenco_mesi_stmt->get_result();
         <div class="max-w-4xl mx-auto px-4 mt-4"><p class="bg-red-50 border border-red-200 text-red-700 text-xs font-semibold px-4 py-2 rounded-xl">Le due password non coincidono: la password non è stata cambiata.</p></div>
     <?php endif; ?>
 
+    <?php if (($_GET['ntfy'] ?? '') === 'aggiornato'): ?>
+        <div class="max-w-4xl mx-auto px-4 mt-4"><p class="bg-green-50 border border-green-200 text-green-700 text-xs font-semibold px-4 py-2 rounded-xl">✅ Topic ntfy salvato.</p></div>
+    <?php endif; ?>
+
     <dialog id="dialog-password" onclick="if (event.target === this) { this.close(); }" class="rounded-2xl p-0 w-[calc(100%-2rem)] max-w-sm shadow-xl backdrop:bg-black/50">
         <form method="POST" onsubmit="return verificaNuovaPassword(this)" class="p-5 space-y-3">
             <h3 class="text-sm font-bold text-gray-700">🔑 Cambia Password</h3>
@@ -886,6 +915,33 @@ $elenco_mesi_db = $elenco_mesi_stmt->get_result();
                 return confirm('Vuoi cambiare la password di accesso?');
             }
         </script>
+    </dialog>
+
+    <dialog id="dialog-ntfy-topic" onclick="if (event.target === this) { this.close(); }" class="rounded-2xl p-0 w-[calc(100%-2rem)] max-w-sm shadow-xl backdrop:bg-black/50">
+        <form method="POST" class="p-5 space-y-3">
+            <h3 class="text-sm font-bold text-gray-700">📳 Recupero password via ntfy</h3>
+            <p class="text-[10px] text-gray-400">Se dimentichi la password, da "Password dimenticata?" nella pagina di accesso ti verra' inviata una nuova password temporanea tramite una notifica ntfy su questo topic.</p>
+            <div>
+                <input
+                    type="text"
+                    name="ntfy_topic"
+                    maxlength="255"
+                    placeholder="Es. flint-17fcab6d-d6e"
+                    value="<?php echo htmlspecialchars($ntfy_topic_attuale, ENT_QUOTES); ?>"
+                    class="w-full px-3 py-2 border rounded-xl text-sm bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+            </div>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="this.closest('dialog').close()" class="border border-gray-300 text-gray-600 text-xs font-semibold px-4 py-2 rounded-xl hover:bg-gray-50 transition">Annulla</button>
+                <button
+                    type="submit"
+                    name="update_ntfy_topic"
+                    class="bg-gray-800 text-white text-xs font-semibold px-4 py-2 rounded-xl hover:bg-gray-900 transition"
+                >
+                    Salva
+                </button>
+            </div>
+        </form>
     </dialog>
 
     <main class="max-w-4xl mx-auto px-4 mt-6">
