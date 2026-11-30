@@ -501,3 +501,57 @@ Il workflow operativo deve essere eseguito esclusivamente all'interno di questo 
 - `git diff --check` e `git diff`, nessun file fuori obiettivo toccato.
 - Test nel browser dell'utente: generazione corretta delle date (es. trimestrale da 22-11 a 22-02-2027 e cosi via) fino al totale rate del piano, pulsante "Genera" assente sui piani completi; rata con link cliccabile e apre in nuova scheda, rata senza link resta testo semplice, pulsanti "Link"/"Modifica link" e "Modifica" invariati.
 - Punti di ripristino: tag `checkpoint-pre-genera-rate` (commit `0a2ee3c`) e `checkpoint-pre-link-rata` (commit `f850458`), dump e archivi del 2026-11-22 in `~/backups/budget/`.
+
+# 2026-11-28 — Password dimenticata via notifica ntfy
+
+## Problema
+
+- L'utente non riusciva più ad accedere a Budget (password dimenticata) e ha chiesto due cose: un accesso di emergenza e un meccanismo di recupero password per il futuro.
+- Il progetto non ha infrastruttura email/SMTP: la classica "email con link di reset" non era praticabile.
+
+## Cosa è stato fatto
+
+- Accesso di emergenza: password temporanea generata e impostata direttamente nel database per l'utente `lorenzo`.
+- Nuova funzionalità "Password dimenticata?": l'utente ha scelto (dopo una prima ipotesi a domanda segreta, abbandonata) il recupero tramite notifica ntfy.sh, già usato da altri script del Mini PC.
+- `migrations/013_recupero_password.sql`: colonne `utenti.ntfy_topic` e `utenti.deve_cambiare_password`.
+- `www/password_dimenticata.php` (nuova, pagina pubblica): genera una password temporanea casuale, la salva con `password_hash()`, imposta `deve_cambiare_password = 1` e la invia via notifica ntfy al topic dell'utente; messaggio di esito sempre identico per non rivelare se l'utente esiste.
+- `www/config.php`: nuova funzione `invia_notifica_ntfy()` (POST a `https://ntfy.sh/<topic>` con `file_get_contents()`/`stream_context_create()`, senza richiedere l'estensione curl); `controlla_autenticazione()` reindirizza a `cambia_password_obbligatoria.php` finché il flag resta attivo.
+- `www/cambia_password_obbligatoria.php` (nuova): pagina dedicata al cambio password obbligatorio dopo un reset.
+- `www/login.php`: link "Password dimenticata?", redirect immediato a `cambia_password_obbligatoria.php` se il flag è attivo dopo il login.
+- `www/index.php` e `www/admin.php`: nuova voce di menu "Recupero" per configurare il proprio `ntfy_topic`; il cambio password volontario azzera anch'esso `deve_cambiare_password`.
+
+## Decisioni tecniche
+
+- Topic ntfy personale per utente (non un unico topic condiviso), configurabile sia per l'utente `lorenzo` sia per `admin`.
+- Topic salvato in chiaro: non è una credenziale, solo un identificativo di instradamento della notifica (stesso livello di sicurezza già accettato per gli altri script del Mini PC).
+- Messaggio di esito identico in ogni caso, per non permettere l'enumerazione degli username.
+- Colonne `domanda_segreta`/`risposta_segreta_hash` del primo tentativo (domanda segreta, poi abbandonato) create per errore sul database e rimosse prima del commit.
+
+## Problemi incontrati
+
+- Dopo il reset, in una scheda del browser già aperta in precedenza il login non dava né errore né accesso: causato da cookie di sessione vecchi accumulati durante i test, risolto ripulendo i cookie del sito (non le password salvate); nessun bug nel codice.
+
+## Verifiche
+
+- `php -l` nel container `web` su tutti i file nuovi e modificati; `git diff --check`.
+- Test funzionale reale dell'utente: notifica ntfy ricevuta con la nuova password, cambio password obbligatorio al primo accesso, login regolare dopo la pulizia dei cookie.
+- Punto di ripristino: tag `checkpoint-pre-recupero-password`, dump e archivio del 2026-11-28 in `~/backups/budget/`.
+
+---
+
+# 2026-11-30 — Nome di sessione dedicato (budget_sid)
+
+## Problema
+
+- Tutte le app PHP sullo stesso IP del Mini PC condividono di default lo stesso nome di cookie di sessione (`PHPSESSID`); i cookie non distinguono le porte, quindi un'altra app sullo stesso IP (anche in HTTPS, con un cookie `Secure`) potrebbe in futuro interferire con il login di Budget.
+
+## Cosa è stato fatto
+
+- Aggiunto `session_name('budget_sid')` prima di ogni `session_start()`: `www/login.php`, `www/logout.php`, `www/config.php` (dentro `controlla_autenticazione()`), `www/cambia_password_obbligatoria.php`.
+
+## Verifiche
+
+- `php -l` nel container `web` sui 4 file.
+- `git diff --check` e `git diff`.
+- Test funzionale reale dell'utente: login e logout regolari, cookie `budget_sid` al posto di `PHPSESSID`.
+- Punto di ripristino: tag `checkpoint-pre-session-name`, archivio del 2026-11-30 in `~/backup-budget-pre-session-name-30-11-2026.tar.gz`.

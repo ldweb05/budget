@@ -230,3 +230,17 @@ Le rate sono solo promemoria e non riducono il budget.
 - ✅ Entrate extra dalla pagina Salvadanaio, con quota al Salvadanaio.
 - ✅ Parte da spendere spalmata dal giorno di inserimento a fine mese.
 - ✅ Eliminazione con rimozione del relativo versamento.
+
+---
+
+# Recupero password (2026-11-28)
+
+## Stato
+
+✅ Completato il 28-11-2026.
+
+- ✅ Link "Password dimenticata?" nella pagina di accesso.
+- ✅ Password temporanea generata automaticamente e inviata tramite notifica ntfy al topic personale dell'utente.
+- ✅ Cambio password obbligatorio al primo accesso dopo un reset.
+- ✅ Ogni utente configura il proprio topic ntfy dal menu, sia nell'area utente sia in quella amministrativa.
+- ✅ Nome di sessione dedicato (`budget_sid`), per evitare conflitti con altre app PHP sullo stesso IP (30-11-2026).

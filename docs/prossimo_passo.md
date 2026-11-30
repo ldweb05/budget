@@ -38,6 +38,8 @@ Completato:
 - Piani a scadenza: le rate pagate tornano a scalare il saldo del mese, il riporto dell'avanzo al mese successivo e il budget giornaliero dal giorno del pagamento, come una spesa variabile; Spese programmate confermate come solo promemoria (18-11-2026).
 - Piani a scadenza: pulsante "Genera" per creare automaticamente le rate mancanti di un piano, indicando la prossima scadenza, l'importo per rata e la periodicita (mensile, ogni 2/3/4/6 mesi, annuale) (22-11-2026).
 - Piani a scadenza: la riga della rata con link documento e' ora cliccabile e apre il link, come le Spese Fisse (22-11-2026).
+- Password dimenticata: reset tramite notifica ntfy con password temporanea generata automaticamente e cambio password obbligatorio al primo accesso; ogni utente configura il proprio topic ntfy dal menu (28-11-2026).
+- Nome di sessione dedicato (`budget_sid`) per evitare conflitti con altre app PHP sullo stesso IP (30-11-2026).
 
 ## Prossimo intervento
 
