@@ -3,6 +3,7 @@ include 'config.php';
 include 'db.php';
 
 if (session_status() == PHP_SESSION_NONE) {
+    session_name('budget_sid');
     session_start();
 }
 

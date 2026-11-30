@@ -1,6 +1,7 @@
 <?php
 include 'config.php';
 include 'db.php';
+session_name('budget_sid');
 session_start();
 
 $errore = '';
