@@ -1293,6 +1293,7 @@ $preferiti_query = $preferiti_stmt->get_result();
                             $rs_piano_id = intval($rs_piano['id']);
                             $rs_totale = $rs_piano['numero_rate'] !== null ? intval($rs_piano['numero_rate']) : 0;
                             $rs_rate = $rs_rate_per_piano[$rs_piano_id] ?? [];
+                            $rs_piano_saldato = intval($rs_piano['rate_inserite']) > 0 && $rs_piano['prossima_scadenza'] === null && ($rs_totale === 0 || intval($rs_piano['rate_inserite']) >= $rs_totale);
                         ?>
                         <div class="gruppo-piano py-2 text-xs" data-id="<?php echo $rs_piano_id; ?>" data-nome="<?php echo htmlspecialchars(mb_strtolower($rs_piano['descrizione']), ENT_QUOTES); ?>">
                             <div class="flex justify-between items-center gap-2">
@@ -1301,6 +1302,9 @@ $preferiti_query = $preferiti_stmt->get_result();
                                     <span class="text-[10px] text-gray-400">
                                         · <?php echo intval($rs_piano['rate_inserite']); ?><?php echo $rs_totale > 0 ? '/' . $rs_totale : ''; ?> rate inserite
                                     </span>
+                                    <?php if ($rs_piano_saldato): ?>
+                                        <span class="text-[10px] text-green-600 font-bold">· ✅ Saldato</span>
+                                    <?php endif; ?>
                                 </span>
                                 <span class="flex items-center gap-3 shrink-0">
                                     <?php if ($rs_totale > 0 && intval($rs_piano['ultimo_numero']) < $rs_totale): ?>
@@ -1364,6 +1368,7 @@ $preferiti_query = $preferiti_stmt->get_result();
                                         <?php endif; ?>
                                     </span>
                                     <span class="flex items-center gap-3 shrink-0">
+                                        <a href="index.php?mese=<?php echo $mese_attivo; ?>&anno=<?php echo $anno_attivo; ?>&toggle_rata_scadenza=<?php echo intval($rs_item['id']); ?>" onclick="return confirm('<?php echo $rs_item_pagata ? 'Togliere il PAGATO? Importo di nuovo disponibile nel budget.' : 'Segnare come pagata oggi? Importo scalato dal budget del mese corrente.'; ?>')" class="<?php echo $rs_item_pagata ? 'text-gray-500' : 'text-green-600'; ?> font-bold hover:underline"><?php echo $rs_item_pagata ? 'Annulla pagamento' : 'Paga ora'; ?></a>
                                         <button type="button" onclick="this.closest('.riga-rata-scadenza').querySelector('.form-link-rata').classList.toggle('hidden')" class="text-[#008080] font-bold hover:underline"><?php echo !empty($rs_item['link_documento']) ? 'Modifica link' : 'Link'; ?></button>
                                         <button type="button" onclick="this.closest('.riga-rata-scadenza').querySelector('.form-modifica-rata').classList.toggle('hidden')" class="text-gray-600 font-bold hover:underline">Modifica</button>
                                     </span>

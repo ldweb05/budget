@@ -91,12 +91,14 @@ Regole:
 - una rata non pagata è visibile solo nel mese della propria scadenza e non viene scalata dal budget;
 - dal 18-11-2026 una rata spuntata PAGATO scala il budget giornaliero e la disponibilità del mese, come una spesa variabile, a partire dal giorno del pagamento (data di pagamento = giorno in cui viene spuntata);
 - se viene pagata in un mese diverso dalla scadenza, compare anche nel mese del pagamento, come pagata;
+- dal 30-11-2026 una rata con scadenza in un mese futuro non ancora visualizzato può essere pagata subito ("Paga ora" nel pannello "Gestisci piani e rate"): la data di pagamento resta comunque quella odierna e l'importo scala il budget del mese in cui viene effettivamente pagata, non quello della scadenza;
 - togliendo la spunta l'importo torna disponibile;
 - importo e data sono modificabili solo sulle rate non pagate; numero della rata e piano di appartenenza sono sempre modificabili (una rata può essere spostata in un altro piano);
 - il numero totale di rate del piano è modificabile;
 - ogni rata può essere collegata a un documento esterno (Paperless-ngx o Google Drive) tramite link, anche dopo il pagamento, con la stessa resa delle spese fisse (descrizione cliccabile in orangered);
 - l'eliminazione di un piano elimina tutte le sue rate;
 - nella card "Piani a scadenza" della dashboard i piani sono collassabili (chiusi di default, il browser ricorda quelli aperti), ordinati per prossima scadenza da pagare (piani senza rate in alto, saldati in fondo) e filtrabili con un campo di ricerca testuale (es. "F24", "Cedolare 2024");
+- dal 30-11-2026 un piano con tutte le rate inserite pagate (tutte, se è impostato il numero totale di rate) mostra automaticamente l'etichetta "✅ Saldato" accanto al nome, senza bisogno di alcuna azione manuale;
 - non generano movimenti diretti sul Salvadanaio, ma uno sforamento causato da una rata pagata viene coperto dal prelievo "Imprevisti" come qualunque altro sforamento; rispettano l'isolamento dei dati per utente.
 
 ---

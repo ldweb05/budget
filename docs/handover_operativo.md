@@ -555,3 +555,28 @@ Il workflow operativo deve essere eseguito esclusivamente all'interno di questo 
 - `git diff --check` e `git diff`.
 - Test funzionale reale dell'utente: login e logout regolari, cookie `budget_sid` al posto di `PHPSESSID`.
 - Punto di ripristino: tag `checkpoint-pre-session-name`, archivio del 2026-11-30 in `~/backup-budget-pre-session-name-30-11-2026.tar.gz`.
+
+---
+
+# 2026-11-30 — Pagamento anticipato e indicatore Saldato per i Piani a scadenza
+
+## Problema
+
+- L'utente aveva pagato in anticipo alcune rate con scadenza in un mese futuro, ma il checkbox PAGATO compare solo nella card della dashboard per le rate con scadenza nel mese visualizzato: non c'era modo di registrarle come pagate oggi senza aspettare il mese di scadenza.
+- Mancava inoltre un modo per vedere a colpo d'occhio quali piani fossero completamente saldati.
+
+## Cosa è stato fatto
+
+- `www/index.php`: aggiunto un link "Paga ora" / "Annulla pagamento" a ogni rata nel pannello "Gestisci piani e rate" (che mostra sempre tutte le rate di tutti i mesi), che richiama la stessa azione `toggle_rata_scadenza` già usata nella dashboard (data di pagamento = oggi); nessuna modifica al calcolo del budget, già corretto per le rate pagate in un mese diverso dalla scadenza.
+- `www/index.php`: aggiunta la variabile `$rs_piano_saldato` (vero quando il piano ha almeno una rata inserita, nessuna rata non pagata residua e, se il totale rate è impostato, tutte le rate sono state inserite) e la relativa etichetta "✅ Saldato" accanto al nome del piano.
+
+## Decisioni tecniche
+
+- Nessuna modifica al backend/calcolo del budget: la regola "rata pagata in un mese diverso dalla scadenza scala il budget del mese del pagamento" esisteva già.
+- L'etichetta "Saldato" è calcolata ad ogni caricamento della pagina, non memorizzata nel database: appare o scompare automaticamente in base allo stato reale delle rate.
+
+## Verifiche
+
+- `php -l` nel container `web`, `git diff`.
+- Test funzionale reale dell'utente: pagamento anticipato di una rata con scadenza futura dal pannello "Gestisci piani e rate", corretto scalo dal budget del mese corrente, etichetta "✅ Saldato" comparsa su un piano completamente pagato.
+- Punti di ripristino: tag `checkpoint-pre-pagato-gestisci-rate` e `checkpoint-pre-badge-saldato`, archivi del 2026-11-30 in `~/backup-budget-pre-pagato-gestisci-rate-30-11-2026.tar.gz` e `~/backup-budget-pre-badge-saldato-30-11-2026.tar.gz`.
