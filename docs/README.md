@@ -42,6 +42,9 @@ Componenti principali verificati:
 - `migrations/010_piani_spese_scadenza.sql`: colonna `numero_rate` dei piani e indice non univoco su (`voce_id`, `numero_rata`);
 - `migrations/011_create_backup_stato.sql`: tabella `backup_stato` con l'esito dei backup notturni;
 - `migrations/012_create_entrate_extra.sql`: tabella `entrate_extra` (`mese_id`, `descrizione`, `importo`, `data_entrata`) e colonna `fondo_risparmio.entrata_extra_id` (univoca, `ON DELETE CASCADE`) che collega il versamento al Salvadanaio all'extra;
+- `migrations/013_recupero_password.sql`: colonne `utenti.ntfy_topic` (topic ntfy.sh personale) e `utenti.deve_cambiare_password` (flag di cambio password obbligatorio);
+- `www/password_dimenticata.php`: pagina pubblica per richiedere una nuova password temporanea via notifica ntfy;
+- `www/cambia_password_obbligatoria.php`: pagina di cambio password obbligatorio dopo un reset, raggiungibile solo con `deve_cambiare_password` attivo;
 - `migrations/`: migrazioni del database;
 - `docs/`: documentazione ufficiale.
 
@@ -84,6 +87,18 @@ La tabella `spese_fisse` contiene la colonna facoltativa `link_documento` (`VARC
 - Azioni in `www/index.php`: `add_fissa_nuova` (inserimento con link facoltativo) e `update_link_fissa` (aggiunta, modifica o rimozione del link su una voce esistente, con verifica di `utente_id` tramite join con `mesi`).
 - Nessuna integrazione API: viene salvato solo l'URL.
 - Per Paperless-ngx usare il link della pagina del documento (`http://<ip-minipc>:8000/documents/<id>/details`), non quello dell'API (`/api/documents/<id>/...`), che richiede un token e restituisce `401 Unauthorized` nel browser.
+
+---
+
+# Recupero password
+
+La funzione utilizza le colonne `ntfy_topic` e `deve_cambiare_password` della tabella `utenti`, aggiunte dalla migrazione `013_recupero_password.sql`.
+
+- `www/password_dimenticata.php`: pagina pubblica (nessuna autenticazione) raggiungibile dal link "Password dimenticata?" di `login.php`. Genera una password casuale (`'B' . bin2hex(random_bytes(5))`), la salva con `password_hash()` e imposta `deve_cambiare_password = 1`, poi invia la nuova password tramite `invia_notifica_ntfy()` al topic configurato dall'utente. Il messaggio mostrato è sempre lo stesso (utente esistente o no, topic configurato o no) per non rivelare informazioni.
+- `invia_notifica_ntfy($topic, $titolo, $messaggio)` (in `www/config.php`): invia una notifica POST a `https://ntfy.sh/<topic>` con `file_get_contents()` e `stream_context_create()` (nessuna estensione curl richiesta), stesso schema già usato dagli altri script del Mini PC (es. `~/roma-notifica-interventi.sh`).
+- `www/cambia_password_obbligatoria.php`: raggiungibile solo da un utente autenticato con `deve_cambiare_password` attivo; `controlla_autenticazione()` in `www/config.php` reindirizza qui automaticamente da qualunque altra pagina finché il flag resta attivo; al salvataggio della nuova password il flag viene azzerato sia nel database sia in `$_SESSION`.
+- Ogni utente configura il proprio `ntfy_topic` da un dialog dedicato ("Recupero" nel menu), sia in `www/index.php` (azione `update_ntfy_topic`) sia in `www/admin.php` (stesso schema per l'account admin); il topic è salvato in chiaro, non è una credenziale ma solo un identificativo di instradamento della notifica.
+- Il cambio password volontario (dialog "Password" già esistente) azzera anch'esso `deve_cambiare_password`, così un reset non obbliga a un secondo cambio se l'utente la modifica di sua iniziativa.
 
 ---
 
@@ -134,6 +149,14 @@ Budget non è esposto su Internet.
 - Applicazione: `http://192.168.2.215:8085` (servizio `web`).
 - phpMyAdmin: `http://192.168.2.215:8083` (servizio `phpmyadmin`).
 - Non è necessario alcun port forwarding verso i servizi di Budget.
+
+---
+
+# Sessione PHP
+
+Tutte le app PHP sullo stesso IP del Mini PC condividono di default lo stesso nome di cookie di sessione (`PHPSESSID`), e i cookie non distinguono le porte: un'altra app sullo stesso IP (anche in HTTPS, con un cookie `Secure`) potrebbe interferire con il login di Budget.
+
+Per questo `session_name('budget_sid')` viene impostato prima di ogni `session_start()` (`www/login.php`, `www/logout.php`, `www/config.php`, `www/cambia_password_obbligatoria.php`), così Budget ha un cookie di sessione indipendente dalle altre app.
 
 ---
 

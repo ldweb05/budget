@@ -211,6 +211,18 @@ Le altre informazioni devono essere secondarie.
 
 ---
 
+# Recupero password
+
+Se un utente dimentica la password:
+
+- dalla pagina di accesso può usare il link "Password dimenticata?";
+- inserendo il proprio nome utente, se l'account esiste ed ha configurato un topic di notifica (ntfy.sh) riceve una nuova password temporanea generata automaticamente;
+- il messaggio di conferma è sempre lo stesso, indipendentemente dal fatto che l'utente esista o abbia il recupero configurato, per non rivelare informazioni a chi tenta l'accesso;
+- al primo accesso con la password temporanea, l'utente è obbligato a impostarne una nuova prima di poter usare il resto dell'app;
+- ogni utente configura il proprio topic di notifica da un'apposita voce di menu, sia nell'area utente sia nell'area amministrativa.
+
+---
+
 # Backup del database
 
 - Il database viene salvato automaticamente ogni notte sul disco esterno collegato al router; vengono conservati gli ultimi 30 backup.
