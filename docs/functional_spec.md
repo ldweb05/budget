@@ -183,9 +183,9 @@ Se una giornata termina con uno sforamento:
 - non viene redistribuito sui giorni rimanenti;
 - si recupera con le quote dei giorni seguenti (es. quota 8 €: -4 €, poi 4 €, poi 12 €).
 
-Formula (da novembre 2026): budget giornaliero = quota giornaliera × giorno del mese − spese varie fino a oggi − rate dei Piani a scadenza pagate fino a oggi, con quota giornaliera = (entrata − Salvadanaio − spese fisse + avanzo del mese precedente) ÷ giorni del mese. Il Salvadanaio si calcola solo sull'entrata, non sull'avanzo. Esempio: entrata 670 €, 10%, spese fisse 78 €, avanzo 80 € → (670 − 67 − 78 + 80) ÷ 30 = 20,17 € al giorno.
+Formula (dal 01-12-2026): budget giornaliero = quota giornaliera × giorno del mese + avanzo del mese precedente − spese varie fino a oggi − rate dei Piani a scadenza pagate fino a oggi, con quota giornaliera = (entrata − Salvadanaio − spese fisse) ÷ giorni del mese. L'avanzo si somma per intero al primo giorno del mese nuovo, non è diviso tra i giorni del mese. Il Salvadanaio si calcola solo sull'entrata, non sull'avanzo. Esempio: entrata 670 €, 10%, spese fisse 78 €, avanzo 80 € → quota giornaliera (670 − 67 − 78) ÷ 30 = 17,50 € al giorno; il 1° del mese si dispone di 17,50 + 80 = 97,50 €.
 
-Fino a ottobre 2026 l'avanzo del mese precedente si sommava interamente al primo giorno.
+Dal 01-11-2026 al 30-11-2026 l'avanzo veniva invece spalmato su tutti i giorni del mese; dal 01-12-2026 si torna a sommarlo interamente al primo giorno, come fino a ottobre 2026.
 
 Le Spese programmate sono solo promemoria e non entrano nel calcolo; le rate dei Piani a scadenza, invece, scalano il saldo nel mese in cui vengono spuntate PAGATO (vedi sezione "Spese fisse a scadenza").
 

@@ -1020,14 +1020,12 @@ $ntfy_topic_attuale = $ntfy_topic_stmt->get_result()->fetch_assoc()['ntfy_topic'
         $entrata_dopo_risparmio = $entrata_totale - $quota_risparmio;
         // Avanzo positivo riportato dal mese precedente (0 se il mese precedente
         // ha chiuso in negativo, o se non esiste ancora un mese precedente).
-        // Da novembre 2026 l'avanzo è calcolato al momento e spalmato sul mese.
+        // Calcolato al momento (da novembre 2026: una correzione al mese
+        // precedente si riflette subito), ma sommato per intero al primo
+        // giorno del mese nuovo, non spalmato sui giorni del mese.
         $avanzo_riportato = budget_avanzo_mese($conn, $utente_id, $mese_attivo, $anno_attivo);
-        $avanzo_spalmato = budget_avanzo_spalmato($mese_attivo, $anno_attivo);
-        $avanzo_primo_giorno = $avanzo_spalmato ? 0.0 : $avanzo_riportato;
-        $budget_variabile_iniziale =
-            $entrata_dopo_risparmio
-            - $tot_fisse
-            + ($avanzo_spalmato ? $avanzo_riportato : 0.0);
+        $avanzo_primo_giorno = $avanzo_riportato;
+        $budget_variabile_iniziale = $entrata_dopo_risparmio - $tot_fisse;
         $budget_restante_mese = $budget_variabile_iniziale + $avanzo_primo_giorno - $tot_var - $tot_scadenza_pagate;
         budget_sincronizza_imprevisti($conn, $utente_id, $mese_attivo, $anno_attivo, $mesi_it);
         // Entrate extra: al netto del Salvadanaio, spalmate dal giorno di inserimento a fine mese.

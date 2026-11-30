@@ -580,3 +580,28 @@ Il workflow operativo deve essere eseguito esclusivamente all'interno di questo 
 - `php -l` nel container `web`, `git diff`.
 - Test funzionale reale dell'utente: pagamento anticipato di una rata con scadenza futura dal pannello "Gestisci piani e rate", corretto scalo dal budget del mese corrente, etichetta "✅ Saldato" comparsa su un piano completamente pagato.
 - Punti di ripristino: tag `checkpoint-pre-pagato-gestisci-rate` e `checkpoint-pre-badge-saldato`, archivi del 2026-11-30 in `~/backup-budget-pre-pagato-gestisci-rate-30-11-2026.tar.gz` e `~/backup-budget-pre-badge-saldato-30-11-2026.tar.gz`.
+
+---
+
+# 2026-12-01 — L'avanzo torna a sommarsi per intero al primo giorno del mese
+
+## Problema
+
+- Il 1° dicembre 2026 l'utente si aspettava che "Oggi puoi spendere" mostrasse l'avanzo di novembre (positivo) sommato per intero alla quota di oggi, ma la dashboard mostrava solo una piccola frazione dell'avanzo (spalmata su tutti i giorni di dicembre), coerente con la modifica del 29-10-2026 ("avanzo spalmato sul mese da novembre").
+- L'utente ha chiarito di aver deciso in seguito di tornare al comportamento precedente (avanzo intero sul primo giorno), ma questa decisione non risultava da nessun commit successivo al 29-10-2026 né dalla documentazione: il codice e `functional_spec.md` riportavano ancora la formula "spalmata", con tanto di esempio numerico verificato.
+
+## Cosa è stato fatto
+
+- `www/index.php`: rimossa la variabile `$avanzo_spalmato` e la sua ramificazione nel calcolo del budget del mese corrente; `$avanzo_primo_giorno` ora è sempre uguale all'avanzo calcolato (`$avanzo_riportato`), e `$budget_variabile_iniziale` non include più l'avanzo (che quindi non entra più nella divisione per i giorni del mese, `$quota_giornaliera`). L'avanzo continua a essere calcolato al momento tramite `budget_avanzo_mese()` in `budget_calcoli.php` (non toccato): resta immediato il riflesso di una correzione al mese precedente.
+- Nessuna modifica a `budget_calcoli.php`: la funzione `budget_avanzo_spalmato()` resta usata internamente da `budget_avanzo_mese()` per decidere se leggere la colonna `avanzo_riportato` (mesi fino a ottobre 2026) o ricalcolare dal saldo del mese precedente (da novembre 2026 in poi); questa parte "calcolata al momento" non è stata rimessa in discussione, solo il modo in cui l'avanzo entra nel budget giornaliero del mese corrente.
+
+## Decisioni tecniche
+
+- L'avanzo del mese precedente si somma per intero al budget disponibile del primo giorno del mese nuovo; da lì in poi continua a scorrere giorno per giorno come un residuo normale (stessa logica cumulata già esistente, invariata).
+
+## Verifiche
+
+- `docker compose exec -T web php -l /var/www/html/index.php`: nessun errore di sintassi.
+- `git diff -- www/index.php`: solo il blocco dell'avanzo modificato, nessun altro file toccato.
+- Test funzionale reale dell'utente il 01-12-2026: "Oggi puoi spendere" ha mostrato correttamente l'avanzo di novembre sommato per intero alla quota di oggi (64 €); confermato anche il comportamento di riporto giorno per giorno nei giorni successivi (se avanza una somma, si somma alla quota del giorno dopo; se si spende tutto, il giorno dopo riparte dalla sola quota).
+- Punto di ripristino: tag `checkpoint-pre-fix-avanzo-primo-giorno`, dump del database e archivio del 01-12-2026 in `~/backups/budget/`.

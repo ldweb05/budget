@@ -245,3 +245,10 @@ Le rate sono solo promemoria e non riducono il budget.
 - ✅ Cambio password obbligatorio al primo accesso dopo un reset.
 - ✅ Ogni utente configura il proprio topic ntfy dal menu, sia nell'area utente sia in quella amministrativa.
 - ✅ Nome di sessione dedicato (`budget_sid`), per evitare conflitti con altre app PHP sullo stesso IP (30-11-2026).
+
+---
+
+# Avanzo al primo giorno del mese (2026-12-01)
+
+- ✅ L'avanzo del mese precedente torna a sommarsi per intero al primo giorno del mese nuovo, invece di essere spalmato su tutti i giorni (comportamento in vigore dal 01-11-2026 al 30-11-2026).
+- ✅ L'avanzo resta calcolato al momento (non dalla colonna salvata): una correzione al mese precedente si riflette subito.
