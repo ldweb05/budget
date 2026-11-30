@@ -40,6 +40,7 @@ Completato:
 - Piani a scadenza: la riga della rata con link documento e' ora cliccabile e apre il link, come le Spese Fisse (22-11-2026).
 - Password dimenticata: reset tramite notifica ntfy con password temporanea generata automaticamente e cambio password obbligatorio al primo accesso; ogni utente configura il proprio topic ntfy dal menu (28-11-2026).
 - Nome di sessione dedicato (`budget_sid`) per evitare conflitti con altre app PHP sullo stesso IP (30-11-2026).
+- Piani a scadenza: link "Paga ora"/"Annulla pagamento" nel pannello "Gestisci piani e rate" per pagare subito una rata con scadenza futura, ed etichetta automatica "✅ Saldato" quando un piano risulta completamente pagato (30-11-2026).
 
 ## Prossimo intervento
 
