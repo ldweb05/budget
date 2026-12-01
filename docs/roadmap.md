@@ -185,6 +185,7 @@ Le rate sono solo promemoria e non riducono il budget.
 - ✅ Numero della rata reale ("Rata N/Totale"), modificabile, e spostamento delle rate tra piani.
 - ✅ Piani collassabili e filtro di ricerca testuale.
 - ✅ Pagamento anticipato di una rata con scadenza futura ("Paga ora" nel pannello "Gestisci piani e rate") e indicatore automatico "✅ Saldato" per i piani completamente pagati (30-11-2026).
+- ✅ Piani ultimati: i piani saldati sono spostati dal pannello "Gestisci piani e rate" a una pagina dedicata (`piani_scadenza_ultimati.php`), con parità di funzionalità (01-12-2026).
 
 ---
 

@@ -42,6 +42,7 @@ Completato:
 - Nome di sessione dedicato (`budget_sid`) per evitare conflitti con altre app PHP sullo stesso IP (30-11-2026).
 - Piani a scadenza: link "Paga ora"/"Annulla pagamento" nel pannello "Gestisci piani e rate" per pagare subito una rata con scadenza futura, ed etichetta automatica "✅ Saldato" quando un piano risulta completamente pagato (30-11-2026).
 - Avanzo del mese precedente: tornato a sommarsi per intero al primo giorno del mese nuovo invece di essere spalmato su tutti i giorni (01-12-2026).
+- Piani ultimati: i piani con etichetta "✅ Saldato" sono spostati dal pannello "Gestisci piani e rate" della dashboard a una nuova pagina dedicata `piani_scadenza_ultimati.php`, raggiungibile dal link "Piani ultimati (N) →", con parità di funzionalità (Elimina, Annulla pagamento, Modifica, Link, + Rata, Genera) (01-12-2026).
 
 ## Prossimo intervento
 

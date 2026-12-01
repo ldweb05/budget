@@ -253,22 +253,7 @@ if (isset($_POST['update_budget'])) {
     exit;
 }
 
-// Validazione del link a un documento esterno (Paperless-ngx, Google Drive):
-// restituisce null se vuoto, false se non valido, altrimenti l'URL ripulito.
-function normalizza_link_documento($valore) {
-    $valore = trim((string) $valore);
-    if ($valore === '') {
-        return null;
-    }
-    if (strlen($valore) > 1000) {
-        return false;
-    }
-    $schema = strtolower((string) parse_url($valore, PHP_URL_SCHEME));
-    if (!in_array($schema, ['http', 'https'], true) || filter_var($valore, FILTER_VALIDATE_URL) === false) {
-        return false;
-    }
-    return $valore;
-}
+// normalizza_link_documento() è definita in config.php (condivisa con piani_scadenza_ultimati.php)
 
 // Azione: Aggiungi Nuova Spesa Fissa
 if (isset($_POST['add_fissa_nuova'])) {
@@ -324,26 +309,8 @@ if (isset($_POST['update_link_fissa'])) {
 // solo quando è pagata, nel mese del pagamento.
 // ---------------------------------------------------------
 
-function data_scadenza_valida($valore) {
-    $valore = trim((string) $valore);
-    $data = DateTimeImmutable::createFromFormat('Y-m-d', $valore);
-    return ($data && $data->format('Y-m-d') === $valore) ? $valore : false;
-}
-
-// Aggiunge $mesi mesi a $data_base (formato Y-m-d) senza l'overflow di strtotime
-// sui mesi corti (es. 31 gennaio + 1 mese NON deve diventare marzo): se il giorno
-// non esiste nel mese di destinazione, usa l'ultimo giorno disponibile.
-function aggiungi_mesi_sicuro($data_base, $mesi) {
-    $data = DateTimeImmutable::createFromFormat('Y-m-d', $data_base);
-    if (!$data) {
-        return false;
-    }
-    $giorno = (int) $data->format('j');
-    $primo_del_mese = $data->modify('first day of this month')->modify("+$mesi month");
-    $ultimo_giorno_mese = (int) $primo_del_mese->format('t');
-    $giorno_finale = min($giorno, $ultimo_giorno_mese);
-    return $primo_del_mese->modify('+' . ($giorno_finale - 1) . ' day')->format('Y-m-d');
-}
+// data_scadenza_valida() e aggiungi_mesi_sicuro() sono definite in config.php
+// (condivise con piani_scadenza_ultimati.php)
 
 // Azione: Crea un nuovo piano di pagamento (nome + numero di rate)
 if (isset($_POST['add_piano_scadenza'])) {
@@ -1273,8 +1240,21 @@ $preferiti_query = $preferiti_stmt->get_result();
                     }
                     $rs_rate_stmt->close();
                     ?>
+                    <?php
+                    // Conteggio piani saldati, esclusi qui sotto e spostati in piani_scadenza_ultimati.php
+                    $rs_piani_ultimati_count = 0;
+                    foreach ($rs_piani as $rs_piano_conteggio) {
+                        $rs_totale_conteggio = $rs_piano_conteggio['numero_rate'] !== null ? intval($rs_piano_conteggio['numero_rate']) : 0;
+                        if (intval($rs_piano_conteggio['rate_inserite']) > 0 && $rs_piano_conteggio['prossima_scadenza'] === null && ($rs_totale_conteggio === 0 || intval($rs_piano_conteggio['rate_inserite']) >= $rs_totale_conteggio)) {
+                            $rs_piani_ultimati_count++;
+                        }
+                    }
+                    ?>
                     <div class="flex justify-between items-center mb-1 gap-2">
                         <p class="text-[10px] text-gray-400 font-bold uppercase">Gestisci piani e rate:</p>
+                        <?php if ($rs_piani_ultimati_count > 0): ?>
+                            <a href="piani_scadenza_ultimati.php" class="text-[10px] text-[#FF4500] font-bold hover:underline whitespace-nowrap">Piani ultimati (<?php echo $rs_piani_ultimati_count; ?>) &rarr;</a>
+                        <?php endif; ?>
                     </div>
                     <input
                         type="search"
@@ -1284,7 +1264,7 @@ $preferiti_query = $preferiti_stmt->get_result();
                         class="w-full mb-2 px-3 py-1.5 border rounded-xl bg-gray-50 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
                     >
                     <div class="max-h-96 overflow-y-auto divide-y divide-gray-100">
-                        <?php if (count($rs_piani) === 0): ?>
+                        <?php if (count($rs_piani) === $rs_piani_ultimati_count): ?>
                             <p class="text-xs text-gray-400 py-2">Nessun piano presente.</p>
                         <?php endif; ?>
                         <?php foreach ($rs_piani as $rs_piano):
@@ -1292,6 +1272,9 @@ $preferiti_query = $preferiti_stmt->get_result();
                             $rs_totale = $rs_piano['numero_rate'] !== null ? intval($rs_piano['numero_rate']) : 0;
                             $rs_rate = $rs_rate_per_piano[$rs_piano_id] ?? [];
                             $rs_piano_saldato = intval($rs_piano['rate_inserite']) > 0 && $rs_piano['prossima_scadenza'] === null && ($rs_totale === 0 || intval($rs_piano['rate_inserite']) >= $rs_totale);
+                            if ($rs_piano_saldato) {
+                                continue;
+                            }
                         ?>
                         <div class="gruppo-piano py-2 text-xs" data-id="<?php echo $rs_piano_id; ?>" data-nome="<?php echo htmlspecialchars(mb_strtolower($rs_piano['descrizione']), ENT_QUOTES); ?>">
                             <div class="flex justify-between items-center gap-2">
