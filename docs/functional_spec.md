@@ -99,6 +99,7 @@ Regole:
 - l'eliminazione di un piano elimina tutte le sue rate;
 - nella card "Piani a scadenza" della dashboard i piani sono collassabili (chiusi di default, il browser ricorda quelli aperti), ordinati per prossima scadenza da pagare (piani senza rate in alto, saldati in fondo) e filtrabili con un campo di ricerca testuale (es. "F24", "Cedolare 2024");
 - dal 30-11-2026 un piano con tutte le rate inserite pagate (tutte, se è impostato il numero totale di rate) mostra automaticamente l'etichetta "✅ Saldato" accanto al nome, senza bisogno di alcuna azione manuale;
+- dal 01-12-2026 i piani saldati non compaiono più nel pannello "Gestisci piani e rate" della dashboard: vengono spostati nella pagina dedicata "Piani ultimati" (`piani_scadenza_ultimati.php`), raggiungibile dal link "Piani ultimati (N) →" sopra l'elenco, con le stesse azioni disponibili (Elimina, Annulla pagamento, Modifica, Link, + Rata, Genera);
 - non generano movimenti diretti sul Salvadanaio, ma uno sforamento causato da una rata pagata viene coperto dal prelievo "Imprevisti" come qualunque altro sforamento; rispettano l'isolamento dei dati per utente.
 
 ---

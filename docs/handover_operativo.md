@@ -605,3 +605,29 @@ Il workflow operativo deve essere eseguito esclusivamente all'interno di questo 
 - `git diff -- www/index.php`: solo il blocco dell'avanzo modificato, nessun altro file toccato.
 - Test funzionale reale dell'utente il 01-12-2026: "Oggi puoi spendere" ha mostrato correttamente l'avanzo di novembre sommato per intero alla quota di oggi (64 €); confermato anche il comportamento di riporto giorno per giorno nei giorni successivi (se avanza una somma, si somma alla quota del giorno dopo; se si spende tutto, il giorno dopo riparte dalla sola quota).
 - Punto di ripristino: tag `checkpoint-pre-fix-avanzo-primo-giorno`, dump del database e archivio del 01-12-2026 in `~/backups/budget/`.
+
+---
+
+# 2026-12-01 — Piani ultimati: pagina dedicata per i piani saldati
+
+## Problema
+
+- Nel pannello "Gestisci piani e rate" della dashboard i piani con etichetta "✅ Saldato" restavano mescolati a quelli ancora attivi, rendendo l'elenco via via più lungo e meno pratico da consultare.
+- L'utente ha chiesto di spostare i piani saldati fuori dall'elenco principale, in una pagina separata, mantenendo intatte tutte le azioni disponibili (Elimina, Annulla pagamento, Modifica, Link, + Rata, Genera).
+
+## Cosa è stato fatto
+
+- `www/config.php`: spostate (senza modifiche di logica) le funzioni condivise `normalizza_link_documento()`, `data_scadenza_valida()` e `aggiungi_mesi_sicuro()`, prima definite privatamente in `index.php`, in modo da renderle disponibili anche alla nuova pagina.
+- `www/index.php`: rimosse le stesse 3 funzioni (ora in `config.php`); nel pannello "Gestisci piani e rate" i piani saldati vengono ora esclusi dal ciclo (`continue`), e sopra l'elenco compare il link "Piani ultimati (N) →" quando ce n'è almeno uno, verso la nuova pagina.
+- `www/piani_scadenza_ultimati.php` (nuovo file): pagina dedicata ai soli piani saldati, con la stessa query, lo stesso calcolo di `$rs_piano_saldato`, lo stesso markup ad accordion e gli stessi handler di azione del pannello originale (reindirizzati su sé stessa anziché su `index.php`), più un link "← Torna al Budget". Omessi il form "Crea piano" (non pertinente qui) e il filtro per mese/anno attivo (la pagina mostra tutti i piani saldati, indipendentemente dal mese). Lo stato aperto/chiuso dell'accordion è salvato in `localStorage` con una chiave dedicata (`piani_ultimati_aperti`), distinta da quella della dashboard (`piani_aperti`), per evitare interferenze tra le due pagine.
+
+## Decisioni tecniche
+
+- Nessuna modifica allo schema del database: il concetto di "piano saldato" resta calcolato al volo da `$rs_piano_saldato`, non memorizzato.
+- Le 3 funzioni di validazione/utility sono condivise tramite `config.php` invece di essere duplicate, per avere un'unica fonte di verità tra `index.php` e la nuova pagina.
+
+## Verifiche
+
+- `docker compose exec -T web php -l` sui tre file coinvolti: nessun errore di sintassi.
+- `git diff --check` e `git diff` su `www/config.php`, `www/index.php`: corrispondenza esatta con quanto verificato in sandbox prima del trasferimento.
+- Test funzionale reale dell'utente: pannello "Gestisci piani e rate" senza più piani saldati e con il link "Piani ultimati (N) →" visibile; piano saldato correttamente visualizzato ed operativo nella nuova pagina.
