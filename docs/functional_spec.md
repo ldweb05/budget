@@ -104,6 +104,21 @@ Regole:
 
 ---
 
+# Carte
+
+Le Carte sono un tracciamento informativo delle carte di debito ricaricabili dell'utente (es. Postepay, N26): non incidono in alcun modo sul calcolo del budget giornaliero/mensile.
+
+- dal 11-12-2026 l'utente puo' creare una o piu' carte dalla pagina dedicata `carte.php` (link "💳 Carte" nel menu della dashboard);
+- ogni carta ha un saldo calcolato al volo come somma delle ricariche registrate meno somma delle spese variabili collegate ad essa (mai un totale salvato da tenere sincronizzato);
+- dalla pagina di una carta si registrano le ricariche (importo, data, nota facoltativa) che si sommano a quanto gia' presente, accumulandosi nel tempo senza mai azzerarsi;
+- nel form "Aggiungi Spesa" della dashboard e' disponibile, solo se l'utente ha almeno una carta, un menu a tendina facoltativo "Pagato con carta" (default "nessuna"): selezionando una carta, l'importo della spesa viene scalato automaticamente dal saldo di quella carta;
+- questo comportamento e' interamente opzionale e non cambia in alcun modo il funzionamento esistente delle spese variabili quando non si seleziona alcuna carta;
+- nell'elenco "Ultime Spese Varie" della dashboard, le spese collegate a una carta mostrano il nome della carta accanto alla data;
+- la pagina di dettaglio di una carta mostra lo storico cronologico di ricariche e spese con il saldo progressivo dopo ogni movimento;
+- l'eliminazione di una carta elimina anche le sue ricariche, ma le spese variabili gia' registrate restano: perdono solo il collegamento alla carta; rispettano l'isolamento dei dati per utente.
+
+---
+
 # Spese programmate
 
 Le Spese programmate rappresentano impegni economici futuri già conosciuti ma con durata limitata.

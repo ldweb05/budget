@@ -631,3 +631,35 @@ Il workflow operativo deve essere eseguito esclusivamente all'interno di questo 
 - `docker compose exec -T web php -l` sui tre file coinvolti: nessun errore di sintassi.
 - `git diff --check` e `git diff` su `www/config.php`, `www/index.php`: corrispondenza esatta con quanto verificato in sandbox prima del trasferimento.
 - Test funzionale reale dell'utente: pannello "Gestisci piani e rate" senza più piani saldati e con il link "Piani ultimati (N) →" visibile; piano saldato correttamente visualizzato ed operativo nella nuova pagina.
+
+---
+
+# 2026-12-11 — Carte: tracciamento carte ricaricabili con collegamento facoltativo alle spese
+
+## Problema
+
+- L'utente ha diverse carte di debito ricaricabili (es. Postepay, N26) prive di un'app per controllare il saldo, costringendolo a verificarlo agli sportelli ATM.
+- Richiesta: poter aggiungere queste carte all'app e, quando si registra una spesa qualsiasi, indicare facoltativamente con quale carta è stata pagata, scalandone automaticamente il saldo; il comportamento esistente deve restare invariato di default (nessun impatto se non si sceglie una carta).
+- Richiesta successiva: una pagina dedicata alle carte, dove cliccando su una carta si vede lo storico dei movimenti.
+- Chiarimento del modello: le ricariche mensili (es. 200 € il 27 di ogni mese) devono accumularsi a quanto resta del mese precedente, mai azzerarsi — quindi non un singolo saldo iniziale ma uno storico di ricariche sommato nel tempo.
+
+## Cosa è stato fatto
+
+- `migrations/014_create_carte.sql` (nuova): tabella `carte` (id, utente_id, nome, creato_il) e tabella `ricariche_carte` (id, carta_id, importo, data_ricarica, descrizione, creato_il); colonna `spese_variabili.carta_id` (nullable, default NULL, `ON DELETE SET NULL`) per il collegamento facoltativo.
+- `www/carte.php` (nuovo file): pagina dedicata con elenco delle carte dell'utente e saldo calcolato al volo (somma ricariche − somma spese collegate, mai un totale salvato); form per creare una carta e per registrarne una ricarica (riusa `data_scadenza_valida()` di `config.php` per validare la data); cliccando su una carta si apre il dettaglio con lo storico cronologico di ricariche e spese collegate, con saldo progressivo dopo ogni movimento. Eliminare una carta elimina le sue ricariche ma non le spese variabili collegate, che perdono solo il riferimento.
+- `www/index.php`: aggiunto il link "💳 Carte" nel menu della dashboard; nel form "Aggiungi Spesa" aggiunto un menu a tendina facoltativo "Pagato con carta" (mostrato solo se l'utente ha almeno una carta, default "nessuna"); l'handler `add_variabile` valida la carta scelta (deve appartenere all'utente, altrimenti NULL) e la salva in `spese_variabili.carta_id`; nell'elenco "Ultime Spese Varie" la carta collegata, se presente, viene mostrata accanto alla data.
+
+## Decisioni tecniche
+
+- Modello a "ricariche" (storico) invece di un singolo campo saldo, per rispecchiare l'esempio dell'utente: ogni ricarica mensile si somma a quanto resta, senza mai azzerare il saldo precedente.
+- Saldo di una carta sempre calcolato al volo via `SUM`, mai memorizzato — stesso principio già usato per "piano saldato" nella feature Piani ultimati.
+- `spese_variabili` non ha una funzione di modifica (solo aggiunta/eliminazione): questo semplifica il calcolo del saldo, che non deve gestire rettifiche da spese modificate.
+- Nessun impatto sul calcolo del budget giornaliero/mensile: le carte sono un tracciamento puramente informativo.
+
+## Verifiche
+
+- `docker compose exec -T web php -l` su `carte.php` e `index.php`: nessun errore di sintassi.
+- `md5sum` dei file trasferiti verificato contro il sandbox prima e dopo il trasferimento (trasferimento via archivio tar.gz caricato per FTP dall'utente, dopo due tentativi falliti di trascrizione manuale di contenuto base64 in chat).
+- Corretti i permessi di `carte.php` (creato con `600` dall'estrazione del tar, portato a `644` come gli altri file).
+- Test funzionale reale dell'utente: creazione di una carta e di una ricarica di prova, spesa variabile collegata alla carta, saldo e storico aggiornati correttamente, etichetta della carta visibile nell'elenco "Ultime Spese Varie".
+- Punto di ripristino: tag `checkpoint-pre-carte`, dump del database e archivio file dell'11-12-2026 in `~/backups/budget/`.

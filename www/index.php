@@ -539,6 +539,19 @@ if (isset($_POST['add_variabile'])) {
     $desc = htmlspecialchars($_POST['descrizione']);
     $importo = floatval($_POST['importo']);
     $data_oggi = date('Y-m-d');
+    // Carta facoltativa (solo tracciamento, non incide sul calcolo del budget):
+    // 0/vuoto = nessuna carta, altrimenti deve appartenere all'utente.
+    $carta_id_spesa = intval($_POST['carta_id'] ?? 0);
+    if ($carta_id_spesa > 0) {
+        $verifica_carta_stmt = $conn->prepare("SELECT COUNT(*) AS n FROM carte WHERE id = ? AND utente_id = ?");
+        $verifica_carta_stmt->bind_param("ii", $carta_id_spesa, $utente_id);
+        $verifica_carta_stmt->execute();
+        if (intval($verifica_carta_stmt->get_result()->fetch_assoc()['n'] ?? 0) !== 1) {
+            $carta_id_spesa = 0;
+        }
+        $verifica_carta_stmt->close();
+    }
+    $carta_id_da_salvare = $carta_id_spesa > 0 ? $carta_id_spesa : null;
 
     if ($importo > 0 && !empty($desc)) {
         $stmt_budget = $conn->prepare(
@@ -608,10 +621,10 @@ if (isset($_POST['add_variabile'])) {
                 - $totale_variabili;
 
             $ins_var = $conn->prepare(
-                "INSERT INTO spese_variabili (mese_id, descrizione, importo, data_spesa)
-                 VALUES (?, ?, ?, ?)"
+                "INSERT INTO spese_variabili (mese_id, descrizione, importo, data_spesa, carta_id)
+                 VALUES (?, ?, ?, ?, ?)"
             );
-            $ins_var->bind_param("isds", $mese_id, $desc, $importo, $data_oggi);
+            $ins_var->bind_param("isdsi", $mese_id, $desc, $importo, $data_oggi, $carta_id_da_salvare);
             $ins_var->execute();
             $ins_var->close();
 
@@ -718,6 +731,9 @@ $ntfy_topic_attuale = $ntfy_topic_stmt->get_result()->fetch_assoc()['ntfy_topic'
                 </a>
                 <a href="spese_programmate.php" class="bg-white/20 hover:bg-white/30 text-white text-xs font-semibold px-3 py-1.5 rounded-xl border border-white/20 transition">
                     📅 Programmate
+                </a>
+                <a href="carte.php" class="bg-white/20 hover:bg-white/30 text-white text-xs font-semibold px-3 py-1.5 rounded-xl border border-white/20 transition">
+                    💳 Carte
                 </a>
                 <a href="salvadanaio.php?mese=<?php echo urlencode($mese_attivo); ?>&anno=<?php echo intval($anno_attivo); ?>" class="bg-white/20 hover:bg-white/30 text-white text-xs font-semibold px-3 py-1.5 rounded-xl border border-white/20 transition">
                     🐷 Salvadanaio
@@ -1128,6 +1144,20 @@ $ntfy_topic_attuale = $ntfy_topic_stmt->get_result()->fetch_assoc()['ntfy_topic'
                             <input type="text" id="descrizione-spesa" name="descrizione" placeholder="Es. Supermercato" required class="flex-1 px-3 py-2 border rounded-xl bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                             <input type="number" id="importo-spesa" step="0.01" name="importo" placeholder="€" required class="w-full sm:w-24 px-3 py-2 border rounded-xl bg-gray-50 text-sm font-bold text-right focus:outline-none focus:ring-2 focus:ring-blue-500">
                         </div>
+                        <?php
+                        $carte_form_stmt = $conn->prepare("SELECT id, nome FROM carte WHERE utente_id = ? ORDER BY nome");
+                        $carte_form_stmt->bind_param("i", $utente_id);
+                        $carte_form_stmt->execute();
+                        $carte_form_query = $carte_form_stmt->get_result();
+                        if ($carte_form_query->num_rows > 0):
+                        ?>
+                        <select name="carta_id" aria-label="Pagato con carta" class="w-full px-3 py-2 border rounded-xl bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="0">Pagato con carta: nessuna</option>
+                            <?php while ($carta_form_opzione = $carte_form_query->fetch_assoc()): ?>
+                                <option value="<?php echo intval($carta_form_opzione['id']); ?>"><?php echo htmlspecialchars($carta_form_opzione['nome']); ?></option>
+                            <?php endwhile; ?>
+                        </select>
+                        <?php endif; ?>
                         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                             <div class="flex flex-wrap gap-2">
                                 <?php
@@ -1517,7 +1547,7 @@ $preferiti_query = $preferiti_stmt->get_result();
                     >
                     <ul id="elenco-spese" class="divide-y divide-gray-100 max-h-60 overflow-y-auto">
                         <?php
-                        $spese_var_stmt = $conn->prepare("SELECT sv.* FROM spese_variabili sv INNER JOIN mesi m ON m.id = sv.mese_id WHERE sv.mese_id = ? AND m.utente_id = ? ORDER BY sv.id DESC");
+                        $spese_var_stmt = $conn->prepare("SELECT sv.*, c.nome AS nome_carta FROM spese_variabili sv INNER JOIN mesi m ON m.id = sv.mese_id LEFT JOIN carte c ON c.id = sv.carta_id WHERE sv.mese_id = ? AND m.utente_id = ? ORDER BY sv.id DESC");
                         $spese_var_stmt->bind_param("ii", $mese_id, $utente_id);
                         $spese_var_stmt->execute();
                         $spese_var_query = $spese_var_stmt->get_result();
@@ -1531,6 +1561,9 @@ $preferiti_query = $preferiti_stmt->get_result();
                                 <p class="descrizione-spesa text-sm text-gray-700 font-medium"><?php echo $variabile['descrizione']; ?></p>
                                 <p class="text-[10px] text-gray-400">
                                     <?php echo date('d/m', strtotime($variabile['data_spesa'])); ?>
+                                    <?php if (!empty($variabile['nome_carta'])): ?>
+                                        • 💳 <?php echo htmlspecialchars($variabile['nome_carta']); ?>
+                                    <?php endif; ?>
                                     • <a href="index.php?mese=<?php echo $mese_attivo; ?>&anno=<?php echo $anno_attivo; ?>&delete_variabile=<?php echo $variabile['id']; ?>" class="text-red-400 hover:underline">Elimina</a>
                                 </p>
                             </div>
