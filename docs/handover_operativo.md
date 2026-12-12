@@ -663,3 +663,26 @@ Il workflow operativo deve essere eseguito esclusivamente all'interno di questo 
 - Corretti i permessi di `carte.php` (creato con `600` dall'estrazione del tar, portato a `644` come gli altri file).
 - Test funzionale reale dell'utente: creazione di una carta e di una ricarica di prova, spesa variabile collegata alla carta, saldo e storico aggiornati correttamente, etichetta della carta visibile nell'elenco "Ultime Spese Varie".
 - Punto di ripristino: tag `checkpoint-pre-carte`, dump del database e archivio file dell'11-12-2026 in `~/backups/budget/`.
+
+---
+
+# 2026-12-12 — Unificazione identità git della cronologia
+
+## Problema
+
+- La cronologia git conteneva due identità diverse per lo stesso autore, entrambe già con l'email corretta `ldweb05@gmail.com` ma con nome non uniforme: `Lorenzo Diana` (73 commit) e `Lorenzo` (12 commit).
+
+## Cosa è stato fatto
+
+- Backup completo della cartella del repository in `~/budget-backup-12-12-2026` prima di qualsiasi modifica.
+- Impostata l'identità locale (`git config user.name "Lorenzo"`, `user.email "ldweb05@gmail.com"`).
+- Installato `git-filter-repo` (pacchetto Debian) e creato un file mailmap che unifica `Lorenzo Diana <ldweb05@gmail.com>` in `Lorenzo <ldweb05@gmail.com>`.
+- Riscritta l'intera cronologia (85 commit, tutti i branch e tag) con `git filter-repo --mailmap`; ripristinato il remote `origin` (rimosso automaticamente da filter-repo per sicurezza).
+- Push forzato di `master` e di tutti i 12 tag checkpoint su GitHub.
+
+## Verifiche
+
+- Dopo la riscrittura: `git log --all --format='%an <%ae>'` mostra un'unica identità, `Lorenzo <ldweb05@gmail.com>`, su tutti gli 85 commit (autore e committer).
+- Tutti i 12 tag checkpoint presenti dopo la riscrittura e pushati correttamente.
+- Nessuna altra copia locale del repository da riallineare (solo GitHub e Mini PC).
+- Commit finale dopo la riscrittura: `ab3178d` (ultimo commit, "Carte: tracciamento facoltativo di carte ricaricabili collegate alle spese").
