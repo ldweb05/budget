@@ -1469,7 +1469,45 @@ $preferiti_query = $preferiti_stmt->get_result();
                         </li>
                         <?php endwhile; ?>
                     </ul>
+                </div>
 
+                <div class="order-4 md:order-none bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
+                    <h3 class="text-sm font-bold text-gray-700 mb-3">🕒 Ultime Spese Varie</h3>
+                    <input
+                        type="search"
+                        id="ricerca-spese"
+                        placeholder="Cerca una spesa..."
+                        class="w-full mb-3 px-3 py-2 border rounded-xl bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                    <ul id="elenco-spese" class="divide-y divide-gray-100 max-h-60 overflow-y-auto">
+                        <?php
+                        $spese_var_stmt = $conn->prepare("SELECT sv.*, c.nome AS nome_carta FROM spese_variabili sv INNER JOIN mesi m ON m.id = sv.mese_id LEFT JOIN carte c ON c.id = sv.carta_id WHERE sv.mese_id = ? AND m.utente_id = ? ORDER BY sv.id DESC");
+                        $spese_var_stmt->bind_param("ii", $mese_id, $utente_id);
+                        $spese_var_stmt->execute();
+                        $spese_var_query = $spese_var_stmt->get_result();
+                        if ($spese_var_query->num_rows == 0):
+                            echo "<p class='text-xs text-gray-400 py-2'>Nessuna spesa registrata.</p>";
+                        endif;
+                        while ($variabile = $spese_var_query->fetch_assoc()):
+                        ?>
+                        <li class="spesa-variabile py-2 flex justify-between items-center">
+                            <div>
+                                <p class="descrizione-spesa text-sm text-gray-700 font-medium"><?php echo $variabile['descrizione']; ?></p>
+                                <p class="text-[10px] text-gray-400">
+                                    <?php echo date('d/m', strtotime($variabile['data_spesa'])); ?>
+                                    <?php if (!empty($variabile['nome_carta'])): ?>
+                                        • 💳 <?php echo htmlspecialchars($variabile['nome_carta']); ?>
+                                    <?php endif; ?>
+                                    • <a href="index.php?mese=<?php echo $mese_attivo; ?>&anno=<?php echo $anno_attivo; ?>&delete_variabile=<?php echo $variabile['id']; ?>" class="text-red-400 hover:underline">Elimina</a>
+                                </p>
+                            </div>
+                            <span class="text-sm font-bold text-red-500">-<?php echo number_format($variabile['importo'], 2, ',', '.'); ?> €</span>
+                        </li>
+                        <?php endwhile; ?>
+                    </ul>
+                </div>
+
+                <div class="order-7 md:order-none bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
                     <?php
                     // Rate a scadenza del mese: scadono in questo mese oppure sono state pagate in questo mese
                     $rs_inizio_mese = sprintf('%04d-%02d-01', $anno_attivo, $numero_mese_attivo);
@@ -1535,42 +1573,6 @@ $preferiti_query = $preferiti_stmt->get_result();
                     <?php if ($rs_da_pagare > 0): ?>
                         <p class="text-xs text-right text-gray-500 mt-2">Ancora da pagare: <span class="font-semibold text-[#FF4500]"><?php echo number_format($rs_da_pagare, 2, ',', '.'); ?> €</span></p>
                     <?php endif; ?>
-                </div>
-
-                <div class="order-4 md:order-none bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
-                    <h3 class="text-sm font-bold text-gray-700 mb-3">🕒 Ultime Spese Varie</h3>
-                    <input
-                        type="search"
-                        id="ricerca-spese"
-                        placeholder="Cerca una spesa..."
-                        class="w-full mb-3 px-3 py-2 border rounded-xl bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                    <ul id="elenco-spese" class="divide-y divide-gray-100 max-h-60 overflow-y-auto">
-                        <?php
-                        $spese_var_stmt = $conn->prepare("SELECT sv.*, c.nome AS nome_carta FROM spese_variabili sv INNER JOIN mesi m ON m.id = sv.mese_id LEFT JOIN carte c ON c.id = sv.carta_id WHERE sv.mese_id = ? AND m.utente_id = ? ORDER BY sv.id DESC");
-                        $spese_var_stmt->bind_param("ii", $mese_id, $utente_id);
-                        $spese_var_stmt->execute();
-                        $spese_var_query = $spese_var_stmt->get_result();
-                        if ($spese_var_query->num_rows == 0):
-                            echo "<p class='text-xs text-gray-400 py-2'>Nessuna spesa registrata.</p>";
-                        endif;
-                        while ($variabile = $spese_var_query->fetch_assoc()):
-                        ?>
-                        <li class="spesa-variabile py-2 flex justify-between items-center">
-                            <div>
-                                <p class="descrizione-spesa text-sm text-gray-700 font-medium"><?php echo $variabile['descrizione']; ?></p>
-                                <p class="text-[10px] text-gray-400">
-                                    <?php echo date('d/m', strtotime($variabile['data_spesa'])); ?>
-                                    <?php if (!empty($variabile['nome_carta'])): ?>
-                                        • 💳 <?php echo htmlspecialchars($variabile['nome_carta']); ?>
-                                    <?php endif; ?>
-                                    • <a href="index.php?mese=<?php echo $mese_attivo; ?>&anno=<?php echo $anno_attivo; ?>&delete_variabile=<?php echo $variabile['id']; ?>" class="text-red-400 hover:underline">Elimina</a>
-                                </p>
-                            </div>
-                            <span class="text-sm font-bold text-red-500">-<?php echo number_format($variabile['importo'], 2, ',', '.'); ?> €</span>
-                        </li>
-                        <?php endwhile; ?>
-                    </ul>
                 </div>
             </div>
         </div>

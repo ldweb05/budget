@@ -686,3 +686,23 @@ Il workflow operativo deve essere eseguito esclusivamente all'interno di questo 
 - Tutti i 12 tag checkpoint presenti dopo la riscrittura e pushati correttamente.
 - Nessuna altra copia locale del repository da riallineare (solo GitHub e Mini PC).
 - Commit finale dopo la riscrittura: `ab3178d` (ultimo commit, "Carte: tracciamento facoltativo di carte ricaricabili collegate alle spese").
+
+---
+
+# 2026-12-12 — Riordino dashboard: Spese Fisse NON considerate dopo Ultime Spese Varie
+
+## Problema
+
+- Nella colonna destra della dashboard il riquadro "📌 Spese Fisse (NON considerate nel budget)" (rate a scadenza del mese) era posizionato subito dopo "📌 Spese Fisse (già considerate nel budget)" e prima di "🕒 Ultime Spese Varie". Richiesta: spostarlo sotto "Ultime Spese Varie".
+
+## Cosa è stato fatto
+
+- `www/index.php`: separato il box "Spese Fisse (già considerate nel budget)" (rimasto `order-2`) dal box "Spese Fisse (NON considerate nel budget)" (prima racchiusi nello stesso `<div>`), ora in un proprio contenitore con `order-7`; il box "🕒 Ultime Spese Varie" (`order-4`, invariato) resta fisicamente tra i due nel markup, cosi' su desktop appare nell'ordine: Spese Fisse già considerate, Ultime Spese Varie, Spese Fisse NON considerate.
+
+## Verifiche
+
+- `docker compose exec -T web php -l /var/www/html/index.php`: nessun errore di sintassi.
+- `git diff --check` e `git diff --stat` in sandbox: 38 inserimenti, 36 eliminazioni, nessun'altra riga toccata.
+- Permessi di `www/index.php` e della cartella `www` corretti a `644`/`755` dopo l'estrazione del tar (impostati `600`/`700` dall'archivio).
+- Test visivo reale dell'utente: ordine confermato corretto sulla dashboard, nessuna funzionalità rotta (spunte pagamento, link, modifica rate).
+- Punto di ripristino: tag `checkpoint-pre-riordino-spese-fisse`, dump del database e archivio file del 12-12-2026 in `~/backups/budget/`.
