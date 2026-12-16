@@ -44,7 +44,7 @@ Il Salvadanaio:
 
 - utilizza una percentuale configurabile e modificabile dall'utente;
 - entrata mensile e percentuale del mese si modificano dalla pagina Salvadanaio, riferite al mese aperto nella dashboard;
-- riceve automaticamente una quota di ogni nuova entrata;
+- riceve automaticamente una quota di ogni nuova entrata (entrata mensile ed entrate extra; mai sulle ricariche delle carte, vedi sezione Carte);
 - aggiorna automaticamente la quota quando cambiano entrata o percentuale;
 - collega ogni movimento automatico al relativo mese;
 - consente versamenti manuali aggiuntivi indipendenti dalla percentuale;
@@ -106,16 +106,20 @@ Regole:
 
 # Carte
 
-Le Carte sono un tracciamento informativo delle carte di debito ricaricabili dell'utente (es. Postepay, N26): non incidono in alcun modo sul calcolo del budget giornaliero/mensile.
+Le Carte tracciano le carte di debito ricaricabili dell'utente (es. Postepay, N26). Il saldo della carta resta un tracciamento informativo; dal 16-12-2026 le ricariche entrano anche nel calcolo del budget del mese.
 
 - dal 11-12-2026 l'utente puo' creare una o piu' carte dalla pagina dedicata `carte.php` (link "💳 Carte" nel menu della dashboard);
 - ogni carta ha un saldo calcolato al volo come somma delle ricariche registrate meno somma delle spese variabili collegate ad essa (mai un totale salvato da tenere sincronizzato);
 - dalla pagina di una carta si registrano le ricariche (importo, data, nota facoltativa) che si sommano a quanto gia' presente, accumulandosi nel tempo senza mai azzerarsi;
+- dal 16-12-2026 ogni ricarica conta come entrata del mese della sua data, per l'intero importo e SENZA alcuna quota al Salvadanaio (la percentuale del mese si applica solo all'entrata mensile e alle entrate extra);
+- la ricarica entra nella disponibilita' del mese, nell'avanzo riportato al mese successivo, nel prelievo "Imprevisti" e nelle Statistiche; in "Oggi puoi spendere" conta per intero dal giorno della ricarica in avanti, non spalmata sui giorni rimanenti e non retroattiva sui giorni gia' passati (la quota giornaliera resta invariata);
+- una ricarica con data futura nello stesso mese entra subito nella disponibilita' del mese ma nel budget giornaliero solo dal giorno indicato; una ricarica retrodatata a un mese precedente aumenta l'avanzo riportato (calcolato al momento);
+- eliminando una ricarica, o l'intera carta che elimina le sue ricariche, il suo contributo esce dal budget del mese;
 - nel form "Aggiungi Spesa" della dashboard e' disponibile, solo se l'utente ha almeno una carta, un menu a tendina facoltativo "Pagato con carta" (default "nessuna"): selezionando una carta, l'importo della spesa viene scalato automaticamente dal saldo di quella carta;
 - questo comportamento e' interamente opzionale e non cambia in alcun modo il funzionamento esistente delle spese variabili quando non si seleziona alcuna carta;
 - nell'elenco "Ultime Spese Varie" della dashboard, le spese collegate a una carta mostrano il nome della carta accanto alla data;
 - la pagina di dettaglio di una carta mostra lo storico cronologico di ricariche e spese con il saldo progressivo dopo ogni movimento;
-- l'eliminazione di una carta elimina anche le sue ricariche, ma le spese variabili gia' registrate restano: perdono solo il collegamento alla carta; rispettano l'isolamento dei dati per utente.
+- l'eliminazione di una carta elimina anche le sue ricariche (e quindi il loro contributo al budget del mese), ma le spese variabili gia' registrate restano: perdono solo il collegamento alla carta; rispettano l'isolamento dei dati per utente.
 
 ---
 
@@ -199,7 +203,7 @@ Se una giornata termina con uno sforamento:
 - non viene redistribuito sui giorni rimanenti;
 - si recupera con le quote dei giorni seguenti (es. quota 8 €: -4 €, poi 4 €, poi 12 €).
 
-Formula (dal 01-12-2026): budget giornaliero = quota giornaliera × giorno del mese + avanzo del mese precedente − spese varie fino a oggi − rate dei Piani a scadenza pagate fino a oggi, con quota giornaliera = (entrata − Salvadanaio − spese fisse) ÷ giorni del mese. L'avanzo si somma per intero al primo giorno del mese nuovo, non è diviso tra i giorni del mese. Il Salvadanaio si calcola solo sull'entrata, non sull'avanzo. Esempio: entrata 670 €, 10%, spese fisse 78 €, avanzo 80 € → quota giornaliera (670 − 67 − 78) ÷ 30 = 17,50 € al giorno; il 1° del mese si dispone di 17,50 + 80 = 97,50 €.
+Formula (dal 01-12-2026): budget giornaliero = quota giornaliera × giorno del mese + avanzo del mese precedente − spese varie fino a oggi − rate dei Piani a scadenza pagate fino a oggi, con quota giornaliera = (entrata − Salvadanaio − spese fisse) ÷ giorni del mese. Dal 16-12-2026 si sommano anche le ricariche delle carte registrate da inizio mese a oggi, per intero e senza quota al Salvadanaio. L'avanzo si somma per intero al primo giorno del mese nuovo, non è diviso tra i giorni del mese. Il Salvadanaio si calcola solo sull'entrata, non sull'avanzo. Esempio: entrata 670 €, 10%, spese fisse 78 €, avanzo 80 € → quota giornaliera (670 − 67 − 78) ÷ 30 = 17,50 € al giorno; il 1° del mese si dispone di 17,50 + 80 = 97,50 €.
 
 Dal 01-11-2026 al 30-11-2026 l'avanzo veniva invece spalmato su tutti i giorni del mese; dal 01-12-2026 si torna a sommarlo interamente al primo giorno, come fino a ottobre 2026.
 

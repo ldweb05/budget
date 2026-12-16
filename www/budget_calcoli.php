@@ -3,10 +3,13 @@
 //
 // Regole (docs/functional_spec.md):
 // - saldo del mese = entrata - Salvadanaio (% sulla sola entrata) - spese fisse
-//   + avanzo del mese precedente - spese varie - rate dei Piani a scadenza pagate nel mese;
+//   + avanzo del mese precedente + ricariche delle carte del mese - spese varie
+//   - rate dei Piani a scadenza pagate nel mese;
 // - Spese programmate sono solo promemoria, non riducono il saldo;
 // - dal 18-11-2026 le rate dei Piani a scadenza, quando spuntate PAGATA, scalano
 //   il saldo nel mese del pagamento (uscita di cassa reale);
+// - da dicembre 2026 le ricariche delle carte si sommano per intero al saldo del
+//   mese della data_ricarica, senza alcuna quota al Salvadanaio;
 // - da novembre 2026 l'avanzo del mese precedente è calcolato al momento
 //   (solo se positivo) e spalmato su tutto il mese; fino a ottobre 2026 resta
 //   quello salvato in mesi.avanzo_riportato e si somma al primo giorno;
@@ -65,6 +68,27 @@ function budget_totale_scadenza_pagate($conn, $utente_id, $nome, $anno) {
     return $totale;
 }
 
+// Totale delle ricariche delle carte dell'utente nel mese indicato (competenza = mese
+// della data_ricarica). Entrata reale senza quota al Salvadanaio: si somma per intero
+// al saldo del mese; nel budget giornaliero conta dal giorno della ricarica in avanti.
+function budget_totale_ricariche_carte($conn, $utente_id, $nome, $anno) {
+    $numero_mese = intval(date('n', strtotime("1 $nome " . intval($anno))));
+    $stmt = $conn->prepare(
+        "SELECT COALESCE(SUM(r.importo), 0) AS totale
+         FROM ricariche_carte r
+         INNER JOIN carte c ON c.id = r.carta_id
+         WHERE c.utente_id = ?
+           AND YEAR(r.data_ricarica) = ?
+           AND MONTH(r.data_ricarica) = ?"
+    );
+    $anno_int = intval($anno);
+    $stmt->bind_param("iii", $utente_id, $anno_int, $numero_mese);
+    $stmt->execute();
+    $totale = floatval($stmt->get_result()->fetch_assoc()['totale'] ?? 0);
+    $stmt->close();
+    return $totale;
+}
+
 // Avanzo del mese precedente da usare nel mese indicato (sempre >= 0).
 function budget_avanzo_mese($conn, $utente_id, $nome, $anno, $profondita = 0) {
     if (!budget_avanzo_spalmato($nome, $anno)) {
@@ -100,7 +124,8 @@ function budget_riepilogo_mese($conn, $utente_id, $nome, $anno, $profondita = 0)
     $extra = budget_extra_mese($conn, intval($dati['id']), floatval($dati['percentuale_risparmio']));
     $extra_netto = budget_totale_extra($extra);
     $totale_scadenza_pagate = budget_totale_scadenza_pagate($conn, $utente_id, $nome, $anno);
-    $budget_mese = $entrata - $quota_risparmio - $totale_fisse + $avanzo + $extra_netto;
+    $totale_ricariche_carte = budget_totale_ricariche_carte($conn, $utente_id, $nome, $anno);
+    $budget_mese = $entrata - $quota_risparmio - $totale_fisse + $avanzo + $extra_netto + $totale_ricariche_carte;
     return [
         'mese_id' => intval($dati['id']),
         'entrata' => $entrata,
@@ -110,6 +135,7 @@ function budget_riepilogo_mese($conn, $utente_id, $nome, $anno, $profondita = 0)
         'avanzo' => $avanzo,
         'extra_netto' => $extra_netto,
         'totale_scadenza_pagate' => $totale_scadenza_pagate,
+        'totale_ricariche_carte' => $totale_ricariche_carte,
         'budget_mese' => $budget_mese,
         'saldo' => $budget_mese - $totale_variabili - $totale_scadenza_pagate,
     ];

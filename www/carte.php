@@ -13,8 +13,9 @@ $utente_id = intval($_SESSION['utente_id'] ?? 0);
 
 // ---------------------------------------------------------
 // GESTIONE AZIONI (POST / GET)
-// Le carte sono solo un tracciamento informativo: non toccano
-// in alcun modo il calcolo del budget giornaliero/mensile.
+// Il saldo delle carte resta un tracciamento informativo; da
+// dicembre 2026 le ricariche entrano anche nel budget del mese
+// della data_ricarica (per intero, senza quota al Salvadanaio).
 // ---------------------------------------------------------
 
 // Azione: Crea una nuova carta
@@ -186,7 +187,7 @@ if ($cc_carta_sel !== null) {
         <div class="max-w-4xl mx-auto flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
             <div class="text-left">
                 <h1 class="text-lg font-bold tracking-wide">💳 LE MIE CARTE</h1>
-                <p class="text-xs opacity-90">Carte ricaricabili - solo tracciamento, non incide sul budget</p>
+                <p class="text-xs opacity-90">Carte ricaricabili - le ricariche entrano nel budget del mese, senza quota Salvadanaio</p>
             </div>
             <div>
                 <a href="index.php" class="bg-white/20 hover:bg-white/30 text-white text-xs font-semibold px-3 py-1.5 rounded-xl border border-white/20 transition">
@@ -225,7 +226,7 @@ if ($cc_carta_sel !== null) {
                         <span class="text-sm font-bold <?php echo $cc_saldo < 0 ? 'text-red-500' : 'text-green-600'; ?>">
                             <?php echo number_format($cc_saldo, 2, ',', '.'); ?> €
                         </span>
-                        <a href="carte.php?delete_carta=<?php echo intval($cc_carta['id']); ?>" onclick="return confirm('Eliminare questa carta? Le spese già registrate resteranno, perderanno solo il collegamento.')" class="text-red-400 text-xs font-bold hover:underline">Elimina</a>
+                        <a href="carte.php?delete_carta=<?php echo intval($cc_carta['id']); ?>" onclick="return confirm('Eliminare questa carta? Le sue ricariche non conteranno più nel budget del mese; le spese già registrate resteranno, perderanno solo il collegamento.')" class="text-red-400 text-xs font-bold hover:underline">Elimina</a>
                     </span>
                 </div>
                 <?php endforeach; ?>
@@ -240,7 +241,7 @@ if ($cc_carta_sel !== null) {
                     <a href="carte.php" class="text-xs text-gray-400 hover:underline">← Tutte le carte</a>
                     <h2 class="text-base font-bold text-gray-700 mt-1">💳 <?php echo htmlspecialchars($cc_carta_sel['nome']); ?></h2>
                 </div>
-                <a href="carte.php?delete_carta=<?php echo $cc_carta_id_sel; ?>" onclick="return confirm('Eliminare questa carta? Le spese già registrate resteranno, perderanno solo il collegamento.')" class="text-red-400 text-xs font-bold hover:underline shrink-0">Elimina carta</a>
+                <a href="carte.php?delete_carta=<?php echo $cc_carta_id_sel; ?>" onclick="return confirm('Eliminare questa carta? Le sue ricariche non conteranno più nel budget del mese; le spese già registrate resteranno, perderanno solo il collegamento.')" class="text-red-400 text-xs font-bold hover:underline shrink-0">Elimina carta</a>
             </div>
             <p class="text-xs text-gray-400 mb-3">Saldo attuale</p>
             <p class="text-3xl font-bold <?php echo (floatval($cc_carta_sel['totale_ricariche']) - floatval($cc_carta_sel['totale_spese'])) < 0 ? 'text-red-500' : 'text-green-600'; ?>">

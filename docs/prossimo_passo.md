@@ -43,7 +43,8 @@ Completato:
 - Piani a scadenza: link "Paga ora"/"Annulla pagamento" nel pannello "Gestisci piani e rate" per pagare subito una rata con scadenza futura, ed etichetta automatica "✅ Saldato" quando un piano risulta completamente pagato (30-11-2026).
 - Avanzo del mese precedente: tornato a sommarsi per intero al primo giorno del mese nuovo invece di essere spalmato su tutti i giorni (01-12-2026).
 - Piani ultimati: i piani con etichetta "✅ Saldato" sono spostati dal pannello "Gestisci piani e rate" della dashboard a una nuova pagina dedicata `piani_scadenza_ultimati.php`, raggiungibile dal link "Piani ultimati (N) →", con parità di funzionalità (Elimina, Annulla pagamento, Modifica, Link, + Rata, Genera) (01-12-2026).
-- Carte: nuova pagina dedicata `carte.php` per tracciare il saldo delle carte di debito ricaricabili (ricariche cumulative, storico movimenti); collegamento facoltativo di una carta a ogni spesa variabile dal form "Aggiungi Spesa", senza alcun impatto sul calcolo del budget (11-12-2026).
+- Carte: nuova pagina dedicata `carte.php` per tracciare il saldo delle carte di debito ricaricabili (ricariche cumulative, storico movimenti); collegamento facoltativo di una carta a ogni spesa variabile dal form "Aggiungi Spesa" (11-12-2026).
+- Ricariche delle carte nel budget: ogni ricarica si somma alla disponibilita' del mese della sua data, per intero e senza quota al Salvadanaio; entra in "Oggi puoi spendere" dal giorno della ricarica, nell'avanzo riportato, nel prelievo Imprevisti e nelle Statistiche (16-12-2026).
 
 ## Prossimo intervento
 

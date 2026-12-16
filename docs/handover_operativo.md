@@ -706,3 +706,35 @@ Il workflow operativo deve essere eseguito esclusivamente all'interno di questo 
 - Permessi di `www/index.php` e della cartella `www` corretti a `644`/`755` dopo l'estrazione del tar (impostati `600`/`700` dall'archivio).
 - Test visivo reale dell'utente: ordine confermato corretto sulla dashboard, nessuna funzionalità rotta (spunte pagamento, link, modifica rate).
 - Punto di ripristino: tag `checkpoint-pre-riordino-spese-fisse`, dump del database e archivio file del 12-12-2026 in `~/backups/budget/`.
+
+---
+
+# 16-12-2026 — Ricariche delle carte nel budget mensile, senza quota al Salvadanaio
+
+## Problema
+
+- Le ricariche registrate sulle carte (feature dell'11-12-2026) erano puramente informative: non incidevano sulla disponibilita' mensile ne' sul budget giornaliero. L'utente ha chiesto che una ricarica si sommi all'entrata del mese, ma che la percentuale del Salvadanaio NON venga prelevata su di essa.
+
+## Cosa e' stato fatto
+
+- `www/budget_calcoli.php`: nuova funzione `budget_totale_ricariche_carte()` (somma delle ricariche del mese, competenza = mese di `data_ricarica`, join con `carte` per `utente_id`, prepared statement); il totale e' sommato a `$budget_mese` in `budget_riepilogo_mese()` ed esposto come `totale_ricariche_carte`. Si propaga automaticamente a saldo del mese, avanzo riportato (`budget_avanzo_mese()`), prelievo Imprevisti (`budget_sincronizza_imprevisti()`) e Statistiche.
+- `www/index.php`: totale ricariche del mese sommato a `$budget_restante_mese`; nuova query delle ricariche da inizio mese a oggi (BETWEEN, stesso schema delle rate pagate) sommata nel calcolo di "Oggi puoi spendere"; la quota giornaliera NON cambia; nuova riga "Ricariche carte del mese (senza quota Salvadanaio)" nel riepilogo della dashboard.
+- `www/carte.php`: solo testi — commento iniziale, sottotitolo dell'header e i due messaggi di conferma eliminazione carta (eliminare una carta ora toglie dal budget anche le sue ricariche).
+- Documentazione: `functional_spec.md` (sezione Carte, regola Salvadanaio, formula del budget giornaliero), `roadmap.md`, `prossimo_passo.md`, `README.md`.
+
+## Decisioni tecniche
+
+- Nessuna migrazione al database: `ricariche_carte` ha gia' `data_ricarica` e il collegamento all'utente tramite `carte`.
+- La percentuale del mese continua a calcolarsi solo sull'entrata mensile (e sulle entrate extra): sulle ricariche non viene generato alcun movimento nel Salvadanaio. Differenza voluta rispetto alle Entrate extra, che la percentuale la applicano.
+- Competenza = mese della ricarica; nel budget giornaliero la ricarica conta per intero dal giorno della ricarica in avanti, non spalmata sui giorni rimanenti e non retroattiva sui giorni passati. Una ricarica con data futura entra subito nella disponibilita' del mese ma nel giornaliero solo dal giorno indicato; una retrodatata al mese precedente aumenta l'avanzo riportato (calcolato al momento).
+- `crea_mese` NON modificato: il suo calcolo inline dell'avanzo scrive la colonna `avanzo_riportato`, letta solo per mesi fino a ottobre 2026; da novembre 2026 l'avanzo e' ricalcolato al momento da `budget_riepilogo_mese()`, che include gia' le ricariche (stesso motivo per cui quel calcolo inline non include le entrate extra).
+- `statistiche.php` non toccato: usa `budget_riepilogo_mese()`, quindi le ricariche entrano automaticamente nei saldi e nei confronti.
+- Tutto calcolato al volo, nessun totale salvato: eliminando una ricarica o una carta il contributo esce subito dal budget; le ricariche gia' presenti a dicembre sono entrate nel calcolo dal momento del rilascio.
+
+## Verifiche
+
+- Patch testate nel sandbox (clone pubblico a `18cd9cd`): unicita' dei contesti, round-trip degli script con md5 coincidenti, `git diff --check` pulito. Per i documenti il sandbox era momentaneamente irraggiungibile: ancore verbatim dai documenti letti in sessione e controllo di unicita' su tutti i file prima di qualsiasi scrittura.
+- `php -l` nel container `web` su tutti e 3 i file: nessun errore di sintassi.
+- `git diff --check` pulito; diff del codice: 3 file, 62 inserimenti, 7 eliminazioni, nessun file fuori obiettivo.
+- Test funzionale reale dell'utente il 16-12-2026: esito positivo (ricarica da 100 euro: +100 su "Oggi puoi spendere" e sulla disponibilita', Salvadanaio intatto, spesa con carta regolare, eliminazione della ricarica reversibile, Statistiche allineate).
+- Punto di ripristino: tag `checkpoint-pre-ricariche-carte-budget` su `18cd9cd`, dump del database e archivio file del 15-12-2026 in `~/backups/budget/`.

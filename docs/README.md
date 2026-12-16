@@ -34,7 +34,7 @@ Componenti principali verificati:
 - `www/index.php`: area utente, dashboard e calcolo del budget personale;
 - `www/spese_programmate.php`: gestione di piani, rate, scadenze, pagamenti ed estinzioni anticipate;
 - `www/salvadanaio.php`: saldo, storico e movimenti del Salvadanaio;
-- `www/budget_calcoli.php`: calcoli condivisi da dashboard, Statistiche e Salvadanaio (saldo del mese, avanzo calcolato al momento, prelievo Imprevisti sincronizzato, entrate extra: `budget_extra_mese()`, `budget_quota_extra_fino_a()`, `budget_sincronizza_extra()`);
+- `www/budget_calcoli.php`: calcoli condivisi da dashboard, Statistiche e Salvadanaio (saldo del mese, avanzo calcolato al momento, prelievo Imprevisti sincronizzato, entrate extra: `budget_extra_mese()`, `budget_quota_extra_fino_a()`, `budget_sincronizza_extra()`; ricariche carte: `budget_totale_ricariche_carte()`, sommate per intero al mese della data di ricarica senza quota al Salvadanaio);
 - `www/admin.php`: gestione amministrativa degli utenti;
 - `migrations/006_create_spese_programmate.sql`: creazione delle tabelle dedicate alle Spese programmate;
 - `migrations/008_aggiungi_link_documento_spese_fisse.sql`: colonna `link_documento` della tabella `spese_fisse`;
@@ -43,7 +43,7 @@ Componenti principali verificati:
 - `migrations/011_create_backup_stato.sql`: tabella `backup_stato` con l'esito dei backup notturni;
 - `migrations/012_create_entrate_extra.sql`: tabella `entrate_extra` (`mese_id`, `descrizione`, `importo`, `data_entrata`) e colonna `fondo_risparmio.entrata_extra_id` (univoca, `ON DELETE CASCADE`) che collega il versamento al Salvadanaio all'extra;
 - `migrations/013_recupero_password.sql`: colonne `utenti.ntfy_topic` (topic ntfy.sh personale) e `utenti.deve_cambiare_password` (flag di cambio password obbligatorio);
-- `migrations/014_create_carte.sql`: tabelle `carte` e `ricariche_carte` per il tracciamento informativo delle carte ricaricabili, e colonna `spese_variabili.carta_id` (nullable, `ON DELETE SET NULL`) per il collegamento facoltativo di una spesa a una carta;
+- `migrations/014_create_carte.sql`: tabelle `carte` e `ricariche_carte` per le carte ricaricabili (saldo informativo; dal 16-12-2026 le ricariche entrano anche nel budget del mese della loro data, senza quota al Salvadanaio), e colonna `spese_variabili.carta_id` (nullable, `ON DELETE SET NULL`) per il collegamento facoltativo di una spesa a una carta;
 - `www/password_dimenticata.php`: pagina pubblica per richiedere una nuova password temporanea via notifica ntfy;
 - `www/cambia_password_obbligatoria.php`: pagina di cambio password obbligatorio dopo un reset, raggiungibile solo con `deve_cambiare_password` attivo;
 - `migrations/`: migrazioni del database;

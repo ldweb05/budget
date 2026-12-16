@@ -1015,6 +1015,9 @@ $ntfy_topic_attuale = $ntfy_topic_stmt->get_result()->fetch_assoc()['ntfy_topic'
         $entrate_extra_mese = budget_extra_mese($conn, $mese_id, $percentuale_risparmio);
         $totale_extra_mese = budget_totale_extra($entrate_extra_mese);
         $budget_restante_mese += $totale_extra_mese;
+        // Ricariche delle carte del mese: entrata reale per intero, senza quota al Salvadanaio.
+        $totale_ricariche_mese = budget_totale_ricariche_carte($conn, $utente_id, $mese_attivo, $anno_attivo);
+        $budget_restante_mese += $totale_ricariche_mese;
 
         // Calcolo giorni rimasti intelligente (se guardiamo un mese vecchio, i giorni rimasti sono 1 per bloccare il budget finale)
         $giorni_totali_mese = date('t', strtotime("1 $mese_attivo $anno_attivo"));
@@ -1087,6 +1090,27 @@ $ntfy_topic_attuale = $ntfy_topic_stmt->get_result()->fetch_assoc()['ntfy_topic'
             );
             $res_scadenza_pagate_oggi_stmt->close();
 
+            // Ricariche delle carte da inizio mese a oggi: entrata reale senza quota
+            // al Salvadanaio, disponibile per intero dal giorno della ricarica.
+            $res_ricariche_oggi_stmt = $conn->prepare(
+                "SELECT COALESCE(SUM(r.importo), 0) AS totale
+                 FROM ricariche_carte r
+                 INNER JOIN carte c ON c.id = r.carta_id
+                 WHERE c.utente_id = ?
+                   AND r.data_ricarica BETWEEN ? AND ?"
+            );
+            $res_ricariche_oggi_stmt->bind_param(
+                "iss",
+                $utente_id,
+                $inizio_mese_attivo,
+                $data_oggi
+            );
+            $res_ricariche_oggi_stmt->execute();
+            $tot_ricariche_fino_a_oggi = floatval(
+                $res_ricariche_oggi_stmt->get_result()->fetch_assoc()['totale'] ?? 0
+            );
+            $res_ricariche_oggi_stmt->close();
+
             // Conto giornaliero puro: ogni giorno matura la stessa quota
             // (budget variabile del mese / giorni del mese). Avanzi e sforamenti
             // passano interi al giorno successivo, anche se negativi.
@@ -1096,6 +1120,7 @@ $ntfy_topic_attuale = $ntfy_topic_stmt->get_result()->fetch_assoc()['ntfy_topic'
                 $quota_giornaliera * $giorno_corrente
                 + $avanzo_primo_giorno
                 + budget_quota_extra_fino_a($entrate_extra_mese, $mese_attivo, $anno_attivo, $giorno_corrente)
+                + $tot_ricariche_fino_a_oggi
                 - $spese_fino_a_oggi;
         } else {
             $giorni_rimasti = 1;
@@ -1122,6 +1147,9 @@ $ntfy_topic_attuale = $ntfy_topic_stmt->get_result()->fetch_assoc()['ntfy_topic'
                         Disponibilità rimasta: <span class="font-semibold"><?php echo number_format($budget_restante_mese, 2, ',', '.'); ?>€</span>
                         <?php if ($totale_extra_mese > 0): ?>
                             <br>Entrate extra del mese (al netto del Salvadanaio): <span class="font-semibold">+<?php echo number_format($totale_extra_mese, 2, ',', '.'); ?>€</span>
+                        <?php endif; ?>
+                        <?php if ($totale_ricariche_mese > 0): ?>
+                            <br>Ricariche carte del mese (senza quota Salvadanaio): <span class="font-semibold">+<?php echo number_format($totale_ricariche_mese, 2, ',', '.'); ?>€</span>
                         <?php endif; ?>
                         <?php if ($tot_programmate > 0): ?>
                             <br>Rate programmate del mese:

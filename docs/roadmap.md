@@ -254,3 +254,12 @@ Le rate sono solo promemoria e non riducono il budget.
 
 - ✅ L'avanzo del mese precedente torna a sommarsi per intero al primo giorno del mese nuovo, invece di essere spalmato su tutti i giorni (comportamento in vigore dal 01-11-2026 al 30-11-2026).
 - ✅ L'avanzo resta calcolato al momento (non dalla colonna salvata): una correzione al mese precedente si riflette subito.
+
+---
+
+# Ricariche delle carte nel budget (16-12-2026)
+
+- ✅ Le ricariche delle carte si sommano alla disponibilita' del mese della loro data, per intero e senza quota al Salvadanaio (la percentuale resta solo su entrata mensile ed entrate extra).
+- ✅ "Oggi puoi spendere" include le ricariche dal giorno della ricarica in avanti; la quota giornaliera resta invariata.
+- ✅ Ricariche incluse anche in avanzo riportato, prelievo Imprevisti e Statistiche tramite `budget_totale_ricariche_carte()` in `www/budget_calcoli.php`.
+- ✅ Nessuna migrazione database; eliminando una ricarica o una carta il suo contributo esce dal budget.
